@@ -53,7 +53,7 @@ function renderOrders() {
 
         const itemsHtml = items.map(it => `
             <li class="flex justify-between text-sm">
-                <span>${it.qty}× ${it.name || tx('noName')}</span>
+                <span>${escHtml(it.qty)}× ${it.name ? escHtml(it.name) : tx('noName')}</span>
                 <span class="text-gray-400">${(parseFloat(it.price) * it.qty).toFixed(2)} €</span>
             </li>
         `).join('');

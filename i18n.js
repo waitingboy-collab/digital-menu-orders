@@ -2199,6 +2199,9 @@ try { const saved = localStorage.getItem(STAFF_LANG_KEY); if (STAFF_LANGS.includ
 
 const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// Безопасно извикване на функция от onclick="…": кавички и HTML в данните не чупят бутона
+const jsCall = (fn, ...args) => escHtml(`${fn}(${args.map(a => JSON.stringify(a ?? null)).join(", ")})`);
+
 function t(key, vars) {
   let s = I18N[staffLang][key] ?? I18N.bg[key] ?? key;
   if (vars) for (const v in vars) s = s.replace("{" + v + "}", () => vars[v]);

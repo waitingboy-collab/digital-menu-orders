@@ -23,7 +23,7 @@ async function fetchAndRender() {
         data.forEach(item => {
             const available = item.is_available !== false; // treat null as available
             const thumb = item.image_url
-                ? `<img src="${item.image_url}" alt="" class="w-12 h-12 object-cover rounded-md">`
+                ? `<img src="${escHtml(item.image_url)}" alt="" class="w-12 h-12 object-cover rounded-md">`
                 : `<div class="w-12 h-12 rounded-md bg-gray-100 flex items-center justify-center text-gray-300 text-xs">${tx("none")}</div>`;
 
             const hasStock = item.quantity !== null && item.quantity !== undefined;
@@ -41,8 +41,8 @@ async function fetchAndRender() {
             tbody.innerHTML += `
                 <tr class="border-b">
                     <td class="p-3">${thumb}</td>
-                    <td class="p-3">${item.name || ''}</td>
-                    <td class="p-3">${item.category || ''}</td>
+                    <td class="p-3">${escHtml(item.name)}</td>
+                    <td class="p-3">${escHtml(item.category)}</td>
                     <td class="p-3 font-bold">€${item.price || '0'}</td>
                     <td class="p-3 text-center">${stockCell}</td>
                     <td class="p-3 text-center">
@@ -52,7 +52,7 @@ async function fetchAndRender() {
                         </button>
                     </td>
                     <td class="p-3 text-right">
-                        <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 mr-4">${tx("edit")}</button>
+                        <button onclick="${jsCall("editItem", item.id, item.name || "", item.category || "", item.price || 0, item.description || "", item.image_url || "", available, qty)}" class="text-blue-600 mr-4">${tx("edit")}</button>
                         <button onclick="deleteItem('${item.id}')" class="text-red-600">${tx("delete")}</button>
                     </td>
                 </tr>`;
@@ -64,7 +64,7 @@ async function fetchAndRender() {
         data.forEach(item => {
             const available = item.is_available !== false;
             const thumb = item.image_url
-                ? `<img src="${item.image_url}" alt="" class="w-14 h-14 object-cover rounded-lg flex-shrink-0">`
+                ? `<img src="${escHtml(item.image_url)}" alt="" class="w-14 h-14 object-cover rounded-lg flex-shrink-0">`
                 : `<div class="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-gray-300 text-[10px] flex-shrink-0">${tx("none")}</div>`;
 
             const hasStock = item.quantity !== null && item.quantity !== undefined;
@@ -86,8 +86,8 @@ async function fetchAndRender() {
                     <div class="flex-1 min-w-0">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="font-bold text-sm truncate">${item.name || ''}</p>
-                                <p class="text-xs text-gray-400">${item.category || ''}</p>
+                                <p class="font-bold text-sm truncate">${escHtml(item.name)}</p>
+                                <p class="text-xs text-gray-400">${escHtml(item.category)}</p>
                             </div>
                             <p class="font-bold text-sm text-amber-600 whitespace-nowrap">€${item.price || '0'}</p>
                         </div>
@@ -99,7 +99,7 @@ async function fetchAndRender() {
                             </button>
                         </div>
                         <div class="flex items-center gap-4 mt-2 pt-2 border-t border-gray-100">
-                            <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 text-xs font-bold cursor-pointer py-1">${tx("edit")}</button>
+                            <button onclick="${jsCall("editItem", item.id, item.name || "", item.category || "", item.price || 0, item.description || "", item.image_url || "", available, qty)}" class="text-blue-600 text-xs font-bold cursor-pointer py-1">${tx("edit")}</button>
                             <button onclick="deleteItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer py-1">${tx("delete")}</button>
                         </div>
                     </div>
@@ -472,7 +472,7 @@ async function loadSalesStats() {
 
     tbody.innerHTML = sortedItems.map(([name, stats]) => `
         <tr>
-            <td class="p-2">${name || tx("noName")}</td>
+            <td class="p-2">${name ? escHtml(name) : tx("noName")}</td>
             <td class="p-2 text-center font-bold">${stats.qty}</td>
             <td class="p-2 text-right font-bold text-amber-600">${stats.revenue.toFixed(2)} €</td>
         </tr>
@@ -526,7 +526,7 @@ async function fetchAndRenderInventory() {
                 : `<span class="text-gray-400">—</span>`;
             return `
                 <tr>
-                    <td class="p-3 font-bold">${item.name}</td>
+                    <td class="p-3 font-bold">${escHtml(item.name)}</td>
                     <td class="p-3 text-center">
                         <div class="flex items-center justify-center gap-1.5">
                             <button onclick="adjustInventoryStock('${item.id}', ${item.current_stock}, -1)"
@@ -542,7 +542,7 @@ async function fetchAndRenderInventory() {
                     </td>
                     <td class="p-3 text-right">${price}</td>
                     <td class="p-3 text-right">
-                        <button onclick='editInventoryItem(${JSON.stringify(item)})' class="text-blue-600 mr-3 text-xs font-bold cursor-pointer">${tx("edit")}</button>
+                        <button onclick="${jsCall("editInventoryItem", item)}" class="text-blue-600 mr-3 text-xs font-bold cursor-pointer">${tx("edit")}</button>
                         <button onclick="deleteInventoryItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("deactivate")}</button>
                     </td>
                 </tr>`;
@@ -564,7 +564,7 @@ async function loadSuppliersIntoForm() {
     }
 
     select.innerHTML = `<option value="" data-i18n="noSupplier">${t("noSupplier")}</option>` +
-        (data || []).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        (data || []).map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('');
 }
 
 // Добавя нов ред в списъка "Артикули" във формата за зареждане
@@ -574,7 +574,7 @@ function addReceiptLine() {
     const container = document.getElementById("receipt-lines");
     if (!container) return;
 
-    const options = cachedInventoryItems.map(it => `<option value="${it.id}">${it.name}</option>`).join('');
+    const options = cachedInventoryItems.map(it => `<option value="${it.id}">${escHtml(it.name)}</option>`).join('');
 
     const row = document.createElement("div");
     row.id = id;
@@ -596,7 +596,7 @@ function populateReceiptLineSelects() {
     // Обновява опциите във вече съществуващи редове, ако артикулите са се презаредили
     document.querySelectorAll(".receipt-line-item").forEach(select => {
         const current = select.value;
-        select.innerHTML = cachedInventoryItems.map(it => `<option value="${it.id}">${it.name}</option>`).join('');
+        select.innerHTML = cachedInventoryItems.map(it => `<option value="${it.id}">${escHtml(it.name)}</option>`).join('');
         if (current) select.value = current;
     });
 }
@@ -681,7 +681,7 @@ async function loadMenuItemsIntoInventoryForm() {
     }
 
     select.innerHTML = `<option value="" data-i18n="noMenuLink">${t("noMenuLink")}</option>` +
-        (data || []).map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+        (data || []).map(m => `<option value="${m.id}">${escHtml(m.name)}</option>`).join('');
 
     // При избор на продукт от менюто, автоматично предлага същото име за складовия артикул
     select.addEventListener("change", () => {
@@ -1068,12 +1068,12 @@ async function fetchAndRenderReservations() {
     if (tbody) {
         tbody.innerHTML = reservations.map(r => `
             <tr>
-                <td class="p-3 font-bold">${r.customer_name}<br><span class="text-xs text-gray-400 font-normal">${r.phone}</span></td>
-                <td class="p-3">${r.reservation_date} · ${r.reservation_time.slice(0,5)}</td>
-                <td class="p-3 text-center">${r.party_size}</td>
-                <td class="p-3 text-gray-500">${r.notes || '—'}</td>
+                <td class="p-3 font-bold">${escHtml(r.customer_name)}<br><span class="text-xs text-gray-400 font-normal">${escHtml(r.phone)}</span></td>
+                <td class="p-3">${escHtml(r.reservation_date)} · ${escHtml(r.reservation_time.slice(0,5))}</td>
+                <td class="p-3 text-center">${escHtml(r.party_size)}</td>
+                <td class="p-3 text-gray-500">${escHtml(r.notes || '—')}</td>
                 <td class="p-3 text-center">
-                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyles[r.status] || ''}">${statusLabels[r.status] || r.status}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyles[r.status] || ''}">${statusLabels[r.status] || escHtml(r.status)}</span>
                 </td>
                 <td class="p-3 text-right whitespace-nowrap">
                     ${r.status === "pending" ? `<button onclick="confirmReservation('${r.id}')" class="text-green-600 text-xs font-bold cursor-pointer mr-3">${tx("confirm")}</button>` : ''}
@@ -1138,8 +1138,8 @@ async function fetchAndRenderStaff() {
     if (tbody) {
         tbody.innerHTML = cachedStaffMembers.map(s => `
             <tr>
-                <td class="p-2 font-bold">${s.name}</td>
-                <td class="p-2 text-gray-500">${s.role || '—'}</td>
+                <td class="p-2 font-bold">${escHtml(s.name)}</td>
+                <td class="p-2 text-gray-500">${escHtml(s.role || '—')}</td>
                 <td class="p-2 text-right">
                     <button onclick="deactivateStaff('${s.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("deactivate")}</button>
                 </td>
@@ -1151,7 +1151,7 @@ async function fetchAndRenderStaff() {
     if (shiftSelect) {
         const current = shiftSelect.value;
         shiftSelect.innerHTML = `<option value="" data-i18n="pickEmployee">${t("pickEmployee")}</option>` +
-            cachedStaffMembers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            cachedStaffMembers.map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('');
         if (current) shiftSelect.value = current;
     }
 }
@@ -1205,7 +1205,7 @@ async function fetchAndRenderSchedule() {
 
     tbody.innerHTML = (data || []).map(shift => `
         <tr>
-            <td class="p-2 font-bold">${shift.staff_members ? shift.staff_members.name : '—'}</td>
+            <td class="p-2 font-bold">${escHtml(shift.staff_members ? shift.staff_members.name : '—')}</td>
             <td class="p-2">${shift.shift_date}</td>
             <td class="p-2 text-gray-500">${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}</td>
             <td class="p-2 text-right">
@@ -1305,7 +1305,7 @@ async function renderCashShiftStatus() {
 
         container.innerHTML = `
             <p class="text-sm font-bold text-green-700 mb-1">${tx("shiftOpen")}</p>
-            <p class="text-xs text-gray-500 mb-3">${tx("since")} ${txDate(openShift.opened_at)}${openShift.opened_by ? ' · ' + openShift.opened_by : ''}</p>
+            <p class="text-xs text-gray-500 mb-3">${tx("since")} ${txDate(openShift.opened_at)}${openShift.opened_by ? ' · ' + escHtml(openShift.opened_by) : ''}</p>
             <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
                 <div class="bg-white rounded-lg p-2 border border-gray-100">
                     <p class="text-[10px] text-gray-400 uppercase font-bold">${tx("startSum")}</p>
