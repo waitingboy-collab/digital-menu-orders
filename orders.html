@@ -122,13 +122,19 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
 @keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.98)}}
 
 
+/* ---------- Език (като в клиентското меню) ---------- */
+.lang,.lang:focus{width:auto;height:40px;padding:0 30px 0 14px;border-radius:999px;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23121833' stroke-width='1.6'/%3E%3C/svg%3E") right 13px center no-repeat;box-shadow:inset 0 0 0 1px var(--rim);font:600 13px var(--sans);color:var(--ink);cursor:pointer;flex:none}
+.lang:focus-visible{outline:2.5px solid var(--glaze);outline-offset:2px;border-radius:999px}
+.login,.login-form{position:relative}
+.login-form .lang{position:absolute;top:calc(20px + env(safe-area-inset-top));right:24px}
+
 /* ---------- Board shell ---------- */
 .board{min-height:100vh;min-height:100dvh}
 .bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 28px 14px;background:rgba(243,244,247,.88);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rim)}
 .bar h1{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1;margin:0 6px 0 0;white-space:nowrap}
 .bar .grow{flex:1}
 .live{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;background:var(--ok-soft);color:var(--ok)!important;font-size:12.5px!important;font-weight:800!important;letter-spacing:.02em}
-.live span{width:8px!important;height:8px!important;background:var(--ok)!important}
+.live .animate-pulse{width:8px!important;height:8px!important;background:var(--ok)!important}
 .pill-count{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--ink)!important;color:#fff!important;font-size:12.5px!important;font-weight:800!important}
 .clock{font-family:var(--serif);font-weight:600;font-size:32px;line-height:1;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em}
 .icon-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 15px;border:0;border-radius:999px;background:var(--white);box-shadow:inset 0 0 0 1px var(--rim);color:var(--ink-2);font:700 13.5px var(--sans);text-decoration:none;white-space:nowrap;transition:color .15s,box-shadow .15s,background .15s}
@@ -150,8 +156,8 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
 #orders-grid .border-red-300 [data-time-label]{background:var(--alert);color:#fff!important}
 #orders-grid ul{margin:0;padding:14px 0!important;border-color:var(--mist)!important;border-width:1px 0!important;border-style:dashed!important}
 #orders-grid li{font-size:17px!important;font-weight:600;line-height:1.35;padding:5px 0;gap:14px}
-#orders-grid li span:first-child{color:var(--ink)}
-#orders-grid li span:last-child{color:var(--ink-3)!important;font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#orders-grid li>span:first-child{color:var(--ink)}
+#orders-grid li>span:last-child{color:var(--ink-3)!important;font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 #orders-grid>[data-order-id]>div:last-child>span{font-family:var(--serif);font-weight:600;font-size:28px!important;color:var(--ink)!important;font-variant-numeric:lining-nums tabular-nums}
 #orders-grid [data-complete-order]{height:52px;padding:0 26px!important;border-radius:999px!important;background:var(--ok)!important;font-size:15px!important;font-weight:800!important;letter-spacing:.01em;transition:background .15s,transform .1s}
 #orders-grid [data-complete-order]:hover{background:#17613C!important}
@@ -175,6 +181,7 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
 
 @media (max-width:960px){
   .login{grid-template-columns:1fr}
+  .login-form{position:static}
   .login-art{min-height:auto;padding:28px 24px 34px;border-right:0;border-bottom:1px solid var(--rim)}
   .login-art .big,.login-art .rings{display:none}
   .login-art h1{font-size:42px;margin-top:40px}
@@ -188,35 +195,37 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
   .icon-btn{width:42px;padding:0;justify-content:center}
   #order-notifications{left:12px!important;right:12px!important;width:auto!important}
 }
+@media (max-width:640px){.bar .grow{flex-basis:100%}.bar .lang{height:42px;margin-right:auto}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="order-notifications" class="fixed z-50 flex flex-col" aria-live="assertive"></div>
-<button id="enable-notifications-btn" class="hidden fixed z-50 text-white font-bold" type="button">Разреши известия на устройството</button>
+<button id="enable-notifications-btn" class="hidden fixed z-50 text-white font-bold" type="button" data-i18n="allowNotif">Разреши известия на устройството</button>
 
 <!-- ================= ВХОД ================= -->
 <section id="login-card" class="login">
   <div class="login-art">
     <svg class="rings" viewBox="0 0 760 760" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="380" cy="380" r="378"/><circle cx="380" cy="380" r="300"/><circle cx="380" cy="380" r="290" stroke-dasharray="2 8"/><circle cx="380" cy="380" r="220"/></svg>
     <div class="plate big" aria-hidden="true"><b>М</b></div>
-    <div class="brand"><span class="plate"><b>М</b></span>Меню Мениджър</div>
+    <div class="brand"><span class="plate"><b>М</b></span><span data-i18n="brand">Меню Мениджър</span></div>
     <div>
-      <h1>Всяка поръчка, <em>навреме.</em></h1>
-      <p>Поръчките от масите пристигат тук на живо, със звуков сигнал. Отбележи ги като готови с едно докосване.</p>
+      <h1><span data-i18n="ordTitle1">Всяка поръчка,</span> <em data-i18n="ordTitle2">навреме.</em></h1>
+      <p data-i18n="ordArt">Поръчките от масите пристигат тук на живо, със звуков сигнал. Отбележи ги като готови с едно докосване.</p>
     </div>
-    <small>© 2026 Радослав Чакъров | Дигитални решения</small>
+    <small data-i18n="copyright">© 2026 Радослав Чакъров | Дигитални решения</small>
   </div>
   <div class="login-form">
+    <select class="lang" aria-label="Език / Language"></select>
     <div class="login-box">
-      <h2>Вход на персонала</h2>
-      <p>Влез, за да виждаш поръчките на живо.</p>
-      <label class="fld"><span>Имейл</span><input type="email" id="login-email" autocomplete="username" placeholder="ime@zavedenie.bg"></label>
-      <label class="fld"><span>Парола</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"></label>
-      <button id="login-btn" class="btn btn-primary" type="button">Влез в таблото</button>
+      <h2 data-i18n="staffLogin">Вход на персонала</h2>
+      <p data-i18n="staffLoginSub">Влез, за да виждаш поръчките на живо.</p>
+      <label class="fld"><span data-i18n="email">Имейл</span><input type="email" id="login-email" autocomplete="username" placeholder="ime@zavedenie.bg"></label>
+      <label class="fld"><span data-i18n="password">Парола</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"></label>
+      <button id="login-btn" class="btn btn-primary" type="button" data-i18n="enter">Влез в таблото</button>
       <p id="login-error" class="err hidden"></p>
-      <a href="admin.html" class="login-back">← Към админ панела</a>
+      <a href="admin.html" class="login-back" data-i18n="toAdmin">← Към админ панела</a>
     </div>
   </div>
 </section>
@@ -225,29 +234,31 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
 <div id="orders-dashboard" class="board hidden">
   <header class="bar">
     <div class="brand" style="gap:10px"><span class="plate"><b>М</b></span></div>
-    <h1>Поръчки</h1>
-    <span id="orders-count" class="pill-count">0 активни</span>
-    <span id="live-indicator" class="live hide-sm"><span class="rounded-full animate-pulse"></span>На живо</span>
+    <h1 data-i18n="orders">Поръчки</h1>
+    <span id="orders-count" class="pill-count" data-i18n="nActive" data-i18n-vars='{"n":0}'>0 активни</span>
+    <span id="live-indicator" class="live hide-sm"><span class="rounded-full animate-pulse"></span><span data-i18n="live">На живо</span></span>
     <span class="grow"></span>
     <span class="clock hide-sm" id="clock">--:--</span>
-    <button id="sound-btn" class="icon-btn" type="button" aria-label="Звук за нови поръчки">
+    <select class="lang" aria-label="Език / Language"></select>
+    <button id="sound-btn" class="icon-btn" type="button" aria-label="Звук за нови поръчки" data-i18n-aria="soundA11y">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-      <span class="lbl" id="sound-lbl">Звук</span>
+      <span class="lbl" id="sound-lbl" data-i18n="sound">Звук</span>
     </button>
-    <a href="admin.html" class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Админ панел</span></a>
-    <button id="logout-btn" class="icon-btn hidden" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span class="lbl">Изход</span></button>
+    <a href="admin.html" class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl" data-i18n="adminPanel">Админ панел</span></a>
+    <button id="logout-btn" class="icon-btn hidden" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span class="lbl" data-i18n="logout">Изход</span></button>
   </header>
 
   <main class="board-main">
     <div id="orders-grid"></div>
     <div id="empty-orders" class="empty-board hidden">
       <div class="plate" aria-hidden="true"><b>✓</b></div>
-      <h2>Няма активни поръчки.</h2>
-      <p>Новите поръчки ще се появят тук автоматично, със звук.</p>
+      <h2 data-i18n="noOrders">Няма активни поръчки.</h2>
+      <p data-i18n="noOrdersSub">Новите поръчки ще се появят тук автоматично, със звук.</p>
     </div>
   </main>
 </div>
 
+<script src="i18n.js"></script>
 <script src="orders.js"></script>
 <script>
 /* Обвивка на таблото: часовник, звук, известия, запазена сесия. Не пипа логиката в orders.js. */
@@ -255,9 +266,8 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
   const $ = id => document.getElementById(id);
   const EMOJI = /^[\s\p{Extended_Pictographic}\u200d\ufe0f\u20e3]+/u;
 
-  function toast(msg) {
+  function toast(msg, isErr = false) {
     const text = String(msg ?? "");
-    const isErr = /грешка|error/i.test(text);
     const el = document.createElement("div");
     el.className = "toast" + (isErr ? " err-t" : "");
     el.innerHTML = `<i>${isErr ? "!" : "✓"}</i><span></span>`;
@@ -268,7 +278,7 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
   window.alert = toast;
 
   // Часовник
-  const tick = () => { $("clock").textContent = new Date().toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" }); };
+  const tick = () => { $("clock").textContent = new Date().toLocaleTimeString(LOCALES[staffLang], { hour: "2-digit", minute: "2-digit" }); };
   tick(); setInterval(tick, 10000);
 
   // Звук: браузърът го пуска само след докосване, затова показваме състоянието ясно
@@ -277,7 +287,7 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
     const on = !!ctx && ctx.state === "running";
     $("sound-btn").classList.toggle("on", on);
     $("sound-btn").classList.toggle("muted", !on);
-    $("sound-lbl").textContent = on ? "Звук вкл." : "Включи звука";
+    setT("sound-lbl", on ? "soundOn" : "soundOff");
   }
   function unlockSound() {
     try { const ctx = getAudioContext(); if (ctx.state === "suspended") ctx.resume().then(soundState); } catch (e) {}
@@ -296,8 +306,9 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
   }).observe($("orders-grid"), { childList: true });
 
   // Брой активни в заглавието на таба
-  new MutationObserver(() => { document.title = `(${parseInt($("orders-count").textContent, 10) || 0}) Поръчки на живо`; })
-    .observe($("orders-count"), { childList: true, characterData: true, subtree: true });
+  const setTitle = () => { document.title = `(${activeOrders.length}) ${t("liveOrders")}`; };
+  new MutationObserver(setTitle).observe($("orders-count"), { childList: true, characterData: true, subtree: true });
+  document.addEventListener("stafflang", () => { setTitle(); tick(); });
 
   // Вход с Enter
   $("login-password").addEventListener("keydown", e => { if (e.key === "Enter") $("login-btn").click(); });

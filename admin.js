@@ -18,13 +18,13 @@ async function fetchAndRender() {
     const countEl = document.getElementById("items-count");
     if (tbody) {
         tbody.innerHTML = "";
-        if (countEl) countEl.textContent = `${data.length} позиции`;
+        setT(countEl, "nPositions", { n: data.length });
 
         data.forEach(item => {
             const available = item.is_available !== false; // treat null as available
             const thumb = item.image_url
                 ? `<img src="${item.image_url}" alt="" class="w-12 h-12 object-cover rounded-md">`
-                : `<div class="w-12 h-12 rounded-md bg-gray-100 flex items-center justify-center text-gray-300 text-xs">няма</div>`;
+                : `<div class="w-12 h-12 rounded-md bg-gray-100 flex items-center justify-center text-gray-300 text-xs">${tx("none")}</div>`;
 
             const hasStock = item.quantity !== null && item.quantity !== undefined;
             const qty = hasStock ? item.quantity : null;
@@ -48,12 +48,12 @@ async function fetchAndRender() {
                     <td class="p-3 text-center">
                         <button onclick="toggleAvailability('${item.id}', ${available})"
                             class="px-2 py-1 rounded-full text-xs font-semibold ${available ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
-                            ${available ? 'Наличен' : 'Изчерпан'}
+                            ${tx(available ? 'available' : 'soldOut')}
                         </button>
                     </td>
                     <td class="p-3 text-right">
-                        <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 mr-4">Редактирай</button>
-                        <button onclick="deleteItem('${item.id}')" class="text-red-600">Изтрий</button>
+                        <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 mr-4">${tx("edit")}</button>
+                        <button onclick="deleteItem('${item.id}')" class="text-red-600">${tx("delete")}</button>
                     </td>
                 </tr>`;
         });
@@ -65,20 +65,20 @@ async function fetchAndRender() {
             const available = item.is_available !== false;
             const thumb = item.image_url
                 ? `<img src="${item.image_url}" alt="" class="w-14 h-14 object-cover rounded-lg flex-shrink-0">`
-                : `<div class="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-gray-300 text-[10px] flex-shrink-0">няма</div>`;
+                : `<div class="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-gray-300 text-[10px] flex-shrink-0">${tx("none")}</div>`;
 
             const hasStock = item.quantity !== null && item.quantity !== undefined;
             const qty = hasStock ? item.quantity : null;
             const stockRow = hasStock ? `
                 <div class="flex items-center gap-1.5">
-                    <span class="text-xs text-gray-400 mr-1">Наличност:</span>
+                    <span class="text-xs text-gray-400 mr-1">${tx("stockColon")}</span>
                     <button onclick="adjustStock('${item.id}', ${qty}, -1)"
                         class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 font-bold text-sm cursor-pointer">−</button>
                     <span class="font-bold text-sm w-6 text-center ${qty === 0 ? 'text-red-600' : 'text-slate-700'}">${qty}</span>
                     <button onclick="adjustStock('${item.id}', ${qty}, 1)"
                         class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 font-bold text-sm cursor-pointer">+</button>
                 </div>
-            ` : `<span class="text-xs text-gray-400">Неограничено количество</span>`;
+            ` : `<span class="text-xs text-gray-400">${tx("unlimited")}</span>`;
 
             cardsContainer.innerHTML += `
                 <div class="p-3 flex gap-3">
@@ -95,12 +95,12 @@ async function fetchAndRender() {
                             ${stockRow}
                             <button onclick="toggleAvailability('${item.id}', ${available})"
                                 class="px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${available ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
-                                ${available ? 'Наличен' : 'Изчерпан'}
+                                ${tx(available ? 'available' : 'soldOut')}
                             </button>
                         </div>
                         <div class="flex items-center gap-4 mt-2 pt-2 border-t border-gray-100">
-                            <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 text-xs font-bold cursor-pointer py-1">✏️ Редактирай</button>
-                            <button onclick="deleteItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer py-1">🗑️ Изтрий</button>
+                            <button onclick="editItem('${item.id}', '${item.name || ''}', '${item.category || ''}', ${item.price || 0}, '${item.description || ''}', '${item.image_url || ''}', ${available}, ${qty === null ? 'null' : qty})" class="text-blue-600 text-xs font-bold cursor-pointer py-1">${tx("edit")}</button>
+                            <button onclick="deleteItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer py-1">${tx("delete")}</button>
                         </div>
                     </div>
                 </div>`;
@@ -117,7 +117,7 @@ window.adjustStock = async (id, currentQty, delta) => {
         .eq("id", id);
 
     if (error) {
-        alert("Грешка при промяна на наличността: " + error.message);
+        alert(t("errStock", { e: error.message }), true);
         return;
     }
     fetchAndRender();
@@ -131,7 +131,7 @@ window.toggleAvailability = async (id, currentlyAvailable) => {
         .eq("id", id);
 
     if (error) {
-        alert("Грешка при промяна на наличността: " + error.message);
+        alert(t("errStock", { e: error.message }), true);
         return;
     }
     fetchAndRender();
@@ -201,7 +201,7 @@ async function uploadImageIfSelected() {
         .upload(filePath, fileToUpload, { upsert: true });
 
     if (uploadError) {
-        alert("Грешка при качване на снимката: " + uploadError.message);
+        alert(t("errUpload", { e: uploadError.message }), true);
         return document.getElementById("item-image").value || null;
     }
 
@@ -234,14 +234,14 @@ window.editItem = (id, name, cat, price, desc, img, available, qty) => {
         preview.classList.toggle("hidden", !img);
     }
 
-    document.getElementById("form-title").textContent = "Редактиране на артикул";
-    document.getElementById("submit-form-btn").textContent = "💾 Запази промените";
+    setT("form-title", "itemEdit");
+    setT("submit-form-btn", "saveChanges");
     window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 // Функция за изтриване
 window.deleteItem = async (id) => {
-    if(confirm("Сигурен ли си, че искаш да изтриеш този артикул?")) {
+    if(confirm(t("confirmDelItem"))) {
         await supabaseClient.from("menu_items").delete().eq("id", id);
         fetchAndRender();
     }
@@ -271,13 +271,13 @@ async function saveRestaurantName() {
 
     const newName = input.value.trim();
     if (!newName) {
-        alert("Моля, въведете име на заведението.");
+        alert(t("needVenueName"), true);
         return;
     }
 
     if (btn) {
         btn.disabled = true;
-        btn.textContent = "⏳ Запазване...";
+        setT(btn, "saving");
     }
 
     const { error } = await supabaseClient
@@ -286,13 +286,13 @@ async function saveRestaurantName() {
 
     if (btn) {
         btn.disabled = false;
-        btn.textContent = "💾 Запази името";
+        setT(btn, "saveName");
     }
 
     if (error) {
-        alert("Грешка при запазване на името: " + error.message);
+        alert(t("errSave", { e: error.message }), true);
     } else {
-        alert("Името е запазено успешно!");
+        alert(t("nameSaved"));
     }
 }
 
@@ -319,13 +319,13 @@ async function saveBackgroundImage() {
     const btn = document.getElementById("save-bg-btn");
 
     if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        alert("Моля, избери снимка първо.");
+        alert(t("pickPhotoFirst"), true);
         return;
     }
 
     if (btn) {
         btn.disabled = true;
-        btn.textContent = "⏳ Качване...";
+        setT(btn, "uploading");
     }
 
     let fileToUpload = fileInput.files[0];
@@ -343,8 +343,8 @@ async function saveBackgroundImage() {
         .upload(filePath, fileToUpload, { upsert: true });
 
     if (uploadError) {
-        alert("Грешка при качване на фона: " + uploadError.message);
-        if (btn) { btn.disabled = false; btn.textContent = "🖼️ Запази фона"; }
+        alert(t("errUpload", { e: uploadError.message }), true);
+        if (btn) { btn.disabled = false; setT(btn, "savePhoto"); }
         return;
     }
 
@@ -357,10 +357,10 @@ async function saveBackgroundImage() {
         .from("restaurant_settings")
         .upsert({ key: "background_image_url", value: publicUrlData.publicUrl }, { onConflict: "key" });
 
-    if (btn) { btn.disabled = false; btn.textContent = "🖼️ Запази фона"; }
+    if (btn) { btn.disabled = false; setT(btn, "savePhoto"); }
 
     if (saveError) {
-        alert("Грешка при запазване на фона: " + saveError.message);
+        alert(t("errSave", { e: saveError.message }), true);
         return;
     }
 
@@ -369,19 +369,19 @@ async function saveBackgroundImage() {
         preview.src = publicUrlData.publicUrl;
         preview.classList.remove("hidden");
     }
-    alert("Фонът е запазен успешно!");
+    alert(t("photoSaved"));
 }
 
 // Премахва фоновата снимка (връща менюто към морския пейзаж по подразбиране)
 async function removeBackgroundImage() {
-    if (!confirm("Да премахна ли фоновата снимка на менюто?")) return;
+    if (!confirm(t("confirmRemovePhoto"))) return;
 
     const { error } = await supabaseClient
         .from("restaurant_settings")
         .upsert({ key: "background_image_url", value: "" }, { onConflict: "key" });
 
     if (error) {
-        alert("Грешка: " + error.message);
+        alert(t("error", { e: error.message }), true);
         return;
     }
 
@@ -389,7 +389,7 @@ async function removeBackgroundImage() {
     if (preview) preview.classList.add("hidden");
     const fileInput = document.getElementById("bg-image-file");
     if (fileInput) fileInput.value = "";
-    alert("Фонът е премахнат.");
+    alert(t("photoRemoved"));
 }
 
 // ---------- Статистика на продажбите ----------
@@ -437,7 +437,7 @@ async function loadSalesStats() {
     orders.forEach(order => {
         const items = Array.isArray(order.items) ? order.items : [];
         items.forEach(it => {
-            const name = it.name || "Без име";
+            const name = it.name || "";
             const qty = Number(it.qty) || 0;
             const revenue = (Number(it.price) || 0) * qty;
 
@@ -472,7 +472,7 @@ async function loadSalesStats() {
 
     tbody.innerHTML = sortedItems.map(([name, stats]) => `
         <tr>
-            <td class="p-2">${name}</td>
+            <td class="p-2">${name || tx("noName")}</td>
             <td class="p-2 text-center font-bold">${stats.qty}</td>
             <td class="p-2 text-right font-bold text-amber-600">${stats.revenue.toFixed(2)} €</td>
         </tr>
@@ -488,12 +488,12 @@ let cachedInventoryItems = []; // за попълване на select-ите в 
 
 function stockLevelInfo(item) {
     if (!item.min_stock_alert || item.min_stock_alert <= 0) {
-        return { label: "Наред", cls: "bg-green-100 text-green-700" };
+        return { label: "lvlOk", cls: "bg-green-100 text-green-700" };
     }
     const ratio = item.current_stock / item.min_stock_alert;
-    if (ratio <= 1) return { label: "Критично", cls: "bg-red-100 text-red-700" };
-    if (ratio <= 1.6) return { label: "Ниско", cls: "bg-amber-100 text-amber-700" };
-    return { label: "Наред", cls: "bg-green-100 text-green-700" };
+    if (ratio <= 1) return { label: "lvlCrit", cls: "bg-red-100 text-red-700" };
+    if (ratio <= 1.6) return { label: "lvlLow", cls: "bg-amber-100 text-amber-700" };
+    return { label: "lvlOk", cls: "bg-green-100 text-green-700" };
 }
 
 // Зарежда и показва наличностите
@@ -513,7 +513,7 @@ async function fetchAndRenderInventory() {
 
     const tbody = document.getElementById("inventory-table");
     const countEl = document.getElementById("inventory-count");
-    if (countEl) countEl.textContent = `${cachedInventoryItems.length} артикула`;
+    setT(countEl, "nStockItems", { n: cachedInventoryItems.length });
 
     if (tbody) {
         tbody.innerHTML = cachedInventoryItems.map(item => {
@@ -522,7 +522,7 @@ async function fetchAndRenderInventory() {
             const usage = item.usage_per_sale || 1;
             const servings = usage > 0 ? Math.floor(item.current_stock / usage) : null;
             const servingsCell = (item.menu_item_id && usage !== 1)
-                ? `${servings} бр.`
+                ? tx("nPcs", { n: servings })
                 : `<span class="text-gray-400">—</span>`;
             return `
                 <tr>
@@ -531,19 +531,19 @@ async function fetchAndRenderInventory() {
                         <div class="flex items-center justify-center gap-1.5">
                             <button onclick="adjustInventoryStock('${item.id}', ${item.current_stock}, -1)"
                                 class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 font-bold text-xs cursor-pointer">−</button>
-                            <span class="font-bold text-sm min-w-[3.5rem] text-center">${item.current_stock} ${item.unit || 'бр'}</span>
+                            <span class="font-bold text-sm min-w-[3.5rem] text-center">${item.current_stock} ${unitHtml(item.unit || 'бр')}</span>
                             <button onclick="adjustInventoryStock('${item.id}', ${item.current_stock}, 1)"
                                 class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 font-bold text-xs cursor-pointer">+</button>
                         </div>
                     </td>
                     <td class="p-3 text-center">${servingsCell}</td>
                     <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${level.cls}">${level.label}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${level.cls}">${tx(level.label)}</span>
                     </td>
                     <td class="p-3 text-right">${price}</td>
                     <td class="p-3 text-right">
-                        <button onclick='editInventoryItem(${JSON.stringify(item)})' class="text-blue-600 mr-3 text-xs font-bold cursor-pointer">Редактирай</button>
-                        <button onclick="deleteInventoryItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer">Деактивирай</button>
+                        <button onclick='editInventoryItem(${JSON.stringify(item)})' class="text-blue-600 mr-3 text-xs font-bold cursor-pointer">${tx("edit")}</button>
+                        <button onclick="deleteInventoryItem('${item.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("deactivate")}</button>
                     </td>
                 </tr>`;
         }).join('');
@@ -563,7 +563,7 @@ async function loadSuppliersIntoForm() {
         return;
     }
 
-    select.innerHTML = `<option value="">— без доставчик —</option>` +
+    select.innerHTML = `<option value="" data-i18n="noSupplier">${t("noSupplier")}</option>` +
         (data || []).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
 }
 
@@ -583,8 +583,8 @@ function addReceiptLine() {
         <select class="receipt-line-item flex-1 bg-white border border-gray-200 rounded-xl px-2 py-2 text-sm focus:outline-slate-500">
             ${options}
         </select>
-        <input type="number" step="0.01" min="0" placeholder="Кол." class="receipt-line-qty w-20 bg-white border border-gray-200 rounded-xl px-2 py-2 text-sm focus:outline-slate-500">
-        <input type="number" step="0.01" min="0" placeholder="Цена €" class="receipt-line-price w-24 bg-white border border-gray-200 rounded-xl px-2 py-2 text-sm focus:outline-slate-500">
+        <input type="number" step="0.01" min="0" ${txPh("phQty")} class="receipt-line-qty w-20 bg-white border border-gray-200 rounded-xl px-2 py-2 text-sm focus:outline-slate-500">
+        <input type="number" step="0.01" min="0" ${txPh("phPrice")} class="receipt-line-price w-24 bg-white border border-gray-200 rounded-xl px-2 py-2 text-sm focus:outline-slate-500">
         <button type="button" class="remove-line-btn text-red-500 hover:text-red-700 font-bold px-1 cursor-pointer">✕</button>
     `;
     container.appendChild(row);
@@ -623,7 +623,7 @@ async function submitReceipt() {
 
     if (lines.length === 0) {
         if (errorEl) {
-            errorEl.textContent = "Добави поне един ред с валидно количество и цена.";
+            setT(errorEl, "needRow");
             errorEl.classList.remove("hidden");
         }
         return;
@@ -631,7 +631,7 @@ async function submitReceipt() {
 
     if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.textContent = "⏳ Запазване...";
+        setT(saveBtn, "saving");
     }
 
     const { data: receipt, error: receiptErr } = await supabaseClient
@@ -645,14 +645,14 @@ async function submitReceipt() {
             errorEl.textContent = receiptErr.message;
             errorEl.classList.remove("hidden");
         }
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 Запази зареждане"; }
+        if (saveBtn) { saveBtn.disabled = false; setT(saveBtn, "saveReceipt"); }
         return;
     }
 
     const rows = lines.map(l => ({ ...l, receipt_id: receipt.id }));
     const { error: linesErr } = await supabaseClient.from("stock_receipt_items").insert(rows);
 
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 Запази зареждане"; }
+    if (saveBtn) { saveBtn.disabled = false; setT(saveBtn, "saveReceipt"); }
 
     if (linesErr) {
         if (errorEl) {
@@ -680,7 +680,7 @@ async function loadMenuItemsIntoInventoryForm() {
         return;
     }
 
-    select.innerHTML = `<option value="">— без връзка с менюто —</option>` +
+    select.innerHTML = `<option value="" data-i18n="noMenuLink">${t("noMenuLink")}</option>` +
         (data || []).map(m => `<option value="${m.id}">${m.name}</option>`).join('');
 
     // При избор на продукт от менюто, автоматично предлага същото име за складовия артикул
@@ -704,17 +704,17 @@ async function submitNewSupplier() {
 
     if (!name) {
         if (errorEl) {
-            errorEl.textContent = "Въведи име на доставчика.";
+            setT(errorEl, "needSupplier");
             errorEl.classList.remove("hidden");
         }
         return;
     }
 
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "⏳ Запазване..."; }
+    if (saveBtn) { saveBtn.disabled = true; setT(saveBtn, "saving"); }
 
     const { error } = await supabaseClient.from("suppliers").insert({ name, contact });
 
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 Запази доставчик"; }
+    if (saveBtn) { saveBtn.disabled = false; setT(saveBtn, "saveSupplier"); }
 
     if (error) {
         if (errorEl) {
@@ -740,7 +740,7 @@ window.adjustInventoryStock = async (id, currentStock, delta) => {
         .eq("id", id);
 
     if (updateErr) {
-        alert("Грешка при промяна на наличността: " + updateErr.message);
+        alert(t("errStock", { e: updateErr.message }), true);
         return;
     }
 
@@ -764,8 +764,8 @@ window.editInventoryItem = (item) => {
     document.getElementById("new-item-min-stock").value = item.min_stock_alert || "";
     document.getElementById("new-item-usage").value = item.usage_per_sale != null ? item.usage_per_sale : 1;
 
-    document.getElementById("inventory-item-form-title").textContent = "Редактиране на складов артикул";
-    document.getElementById("save-inventory-item-btn").textContent = "💾 Запази промените";
+    setT("inventory-item-form-title", "editStockItem");
+    setT("save-inventory-item-btn", "saveChanges");
 
     updateUsageHint();
     document.getElementById("inventory-item-form-wrapper").classList.remove("hidden");
@@ -775,11 +775,11 @@ window.editInventoryItem = (item) => {
 // Деактивира складов артикул (не изтрива физически — историята на
 // зарежданията остава, а артикулът просто изчезва от активния списък)
 window.deleteInventoryItem = async (id) => {
-    if (!confirm("Да деактивирам ли този складов артикул? Историята на зарежданията се запазва, но артикулът вече няма да е активен.")) return;
+    if (!confirm(t("confirmDeactItem"))) return;
 
     const { error } = await supabaseClient.from("inventory_items").update({ is_active: false }).eq("id", id);
     if (error) {
-        alert("Грешка при деактивиране: " + error.message);
+        alert(t("errDeact", { e: error.message }), true);
         return;
     }
     fetchAndRenderInventory();
@@ -797,9 +797,9 @@ function updateUsageHint() {
 
     if (usage > 0 && usage !== 1) {
         const servingsPerUnit = Math.floor(1 / usage);
-        hintEl.textContent = `= ${servingsPerUnit} продажби от 1 ${unit}`;
+        setT(hintEl, "usageCalc", { n: servingsPerUnit, u: unitText(unit) });
     } else {
-        hintEl.textContent = "Остави 1, ако продажбата = 1 цяла единица (напр. 1 бутилка бира)";
+        setT(hintEl, "usageHint");
     }
 }
 
@@ -812,8 +812,8 @@ function resetInventoryItemForm() {
     document.getElementById("new-item-stock").value = "";
     document.getElementById("new-item-min-stock").value = "";
     document.getElementById("new-item-usage").value = "";
-    document.getElementById("inventory-item-form-title").textContent = "Нов складов артикул";
-    document.getElementById("save-inventory-item-btn").textContent = "💾 Запази артикул";
+    setT("inventory-item-form-title", "newStockItem");
+    setT("save-inventory-item-btn", "saveItem");
     updateUsageHint();
 }
 
@@ -836,13 +836,13 @@ async function submitNewInventoryItem() {
 
     if (!name) {
         if (errorEl) {
-            errorEl.textContent = "Въведи име на складовия артикул.";
+            setT(errorEl, "needStockName");
             errorEl.classList.remove("hidden");
         }
         return;
     }
 
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "⏳ Запазване..."; }
+    if (saveBtn) { saveBtn.disabled = true; setT(saveBtn, "saving"); }
 
     const payload = {
         menu_item_id: menuItemId,
@@ -860,7 +860,7 @@ async function submitNewInventoryItem() {
         ({ error } = await supabaseClient.from("inventory_items").insert(payload));
     }
 
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = editingId ? "💾 Запази промените" : "💾 Запази артикул"; }
+    if (saveBtn) { saveBtn.disabled = false; setT(saveBtn, editingId ? "saveChanges" : "saveItem"); }
 
     if (error) {
         if (errorEl) {
@@ -921,10 +921,10 @@ async function saveLanguageSettings() {
         .upsert({ key: "enabled_languages", value: checked.join(",") }, { onConflict: "key" });
 
     if (error) {
-        alert("Грешка при запазване: " + error.message);
+        alert(t("errSave", { e: error.message }), true);
         return;
     }
-    alert("Езиците са запазени!");
+    alert(t("langsSaved"));
 }
 
 // Вика собствената /api/translate serverless функция (DeepL зад нея, ключът е скрит там)
@@ -935,7 +935,7 @@ async function translateTexts(texts, targetLang) {
         body: JSON.stringify({ texts, targetLang }),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Грешка при превод");
+    if (!response.ok) throw new Error(data.error || t("errTranslate"));
     return data.translations;
 }
 
@@ -948,7 +948,7 @@ async function translateMenu() {
     if (errorEl) errorEl.classList.add("hidden");
 
     if (enabledLanguages.length === 0) {
-        if (errorEl) { errorEl.textContent = "Избери поне един език и запази, преди да превеждаш."; errorEl.classList.remove("hidden"); }
+        if (errorEl) { setT(errorEl, "needLang"); errorEl.classList.remove("hidden"); }
         return;
     }
 
@@ -977,7 +977,7 @@ async function translateMenu() {
     }
 
     for (const lang of enabledLanguages) {
-        if (statusEl) statusEl.textContent = `Превеждам на ${lang.toUpperCase()}...`;
+        setT(statusEl, "translating", { l: lang.toUpperCase() });
 
         // Събира име+описание на всички артикули в един заявка (по-ефективно от превод на всеки поотделно)
         const names = items.map(it => it.name || "");
@@ -1010,7 +1010,7 @@ async function translateMenu() {
                 });
             }
         } catch (e) {
-            if (errorEl) { errorEl.textContent = `Грешка при ${lang}: ${e.message}`; errorEl.classList.remove("hidden"); }
+            if (errorEl) { setT(errorEl, "errLang", { l: lang.toUpperCase(), e: e.message }); errorEl.classList.remove("hidden"); }
             btn.disabled = false;
             if (statusEl) statusEl.classList.add("hidden");
             return;
@@ -1023,7 +1023,7 @@ async function translateMenu() {
         .upsert({ key: "category_translations", value: JSON.stringify(categoryTranslations) }, { onConflict: "key" });
 
     btn.disabled = false;
-    if (statusEl) { statusEl.textContent = "Готово! Менюто е преведено на всички избрани езици."; }
+    setT(statusEl, "translated");
     setTimeout(() => { if (statusEl) statusEl.classList.add("hidden"); }, 4000);
 }
 
@@ -1050,7 +1050,7 @@ async function fetchAndRenderReservations() {
     const countEl = document.getElementById("reservations-count");
 
     const pendingCount = reservations.filter(r => r.status === "pending").length;
-    if (countEl) countEl.textContent = `${pendingCount} чакащи`;
+    setT(countEl, "nPending", { n: pendingCount });
 
     if (reservations.length === 0) {
         if (tbody) tbody.innerHTML = "";
@@ -1063,7 +1063,7 @@ async function fetchAndRenderReservations() {
         pending: "bg-amber-100 text-amber-700",
         confirmed: "bg-green-100 text-green-700",
     };
-    const statusLabels = { pending: "Чакаща", confirmed: "Потвърдена" };
+    const statusLabels = { pending: tx("stPending"), confirmed: tx("stConfirmed") };
 
     if (tbody) {
         tbody.innerHTML = reservations.map(r => `
@@ -1076,8 +1076,8 @@ async function fetchAndRenderReservations() {
                     <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyles[r.status] || ''}">${statusLabels[r.status] || r.status}</span>
                 </td>
                 <td class="p-3 text-right whitespace-nowrap">
-                    ${r.status === "pending" ? `<button onclick="confirmReservation('${r.id}')" class="text-green-600 text-xs font-bold cursor-pointer mr-3">Потвърди</button>` : ''}
-                    <button onclick="cancelReservation('${r.id}')" class="text-red-600 text-xs font-bold cursor-pointer">Откажи</button>
+                    ${r.status === "pending" ? `<button onclick="confirmReservation('${r.id}')" class="text-green-600 text-xs font-bold cursor-pointer mr-3">${tx("confirm")}</button>` : ''}
+                    <button onclick="cancelReservation('${r.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("reject")}</button>
                 </td>
             </tr>
         `).join('');
@@ -1086,14 +1086,14 @@ async function fetchAndRenderReservations() {
 
 window.confirmReservation = async (id) => {
     const { error } = await supabaseClient.from("reservations").update({ status: "confirmed" }).eq("id", id);
-    if (error) { alert("Грешка: " + error.message); return; }
+    if (error) { alert(t("error", { e: error.message }), true); return; }
     fetchAndRenderReservations();
 };
 
 window.cancelReservation = async (id) => {
-    if (!confirm("Да отменя ли тази резервация?")) return;
+    if (!confirm(t("confirmRes"))) return;
     const { error } = await supabaseClient.from("reservations").update({ status: "cancelled" }).eq("id", id);
-    if (error) { alert("Грешка: " + error.message); return; }
+    if (error) { alert(t("error", { e: error.message }), true); return; }
     fetchAndRenderReservations();
 };
 
@@ -1141,7 +1141,7 @@ async function fetchAndRenderStaff() {
                 <td class="p-2 font-bold">${s.name}</td>
                 <td class="p-2 text-gray-500">${s.role || '—'}</td>
                 <td class="p-2 text-right">
-                    <button onclick="deactivateStaff('${s.id}')" class="text-red-600 text-xs font-bold cursor-pointer">Деактивирай</button>
+                    <button onclick="deactivateStaff('${s.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("deactivate")}</button>
                 </td>
             </tr>
         `).join('');
@@ -1150,7 +1150,7 @@ async function fetchAndRenderStaff() {
     const shiftSelect = document.getElementById("new-shift-staff");
     if (shiftSelect) {
         const current = shiftSelect.value;
-        shiftSelect.innerHTML = `<option value="">— избери служител —</option>` +
+        shiftSelect.innerHTML = `<option value="" data-i18n="pickEmployee">${t("pickEmployee")}</option>` +
             cachedStaffMembers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
         if (current) shiftSelect.value = current;
     }
@@ -1164,7 +1164,7 @@ async function addStaffMember() {
     const role = document.getElementById("new-staff-role").value.trim() || null;
 
     if (!name) {
-        if (errorEl) { errorEl.textContent = "Въведи име на служителя."; errorEl.classList.remove("hidden"); }
+        if (errorEl) { setT(errorEl, "needEmployee"); errorEl.classList.remove("hidden"); }
         return;
     }
 
@@ -1180,9 +1180,9 @@ async function addStaffMember() {
 }
 
 window.deactivateStaff = async (id) => {
-    if (!confirm("Да деактивирам ли този служител? Историята на смените му се запазва.")) return;
+    if (!confirm(t("confirmStaff"))) return;
     const { error } = await supabaseClient.from("staff_members").update({ is_active: false }).eq("id", id);
-    if (error) { alert("Грешка: " + error.message); return; }
+    if (error) { alert(t("error", { e: error.message }), true); return; }
     fetchAndRenderStaff();
 };
 
@@ -1209,7 +1209,7 @@ async function fetchAndRenderSchedule() {
             <td class="p-2">${shift.shift_date}</td>
             <td class="p-2 text-gray-500">${shift.start_time.slice(0,5)}–${shift.end_time.slice(0,5)}</td>
             <td class="p-2 text-right">
-                <button onclick="deleteShift('${shift.id}')" class="text-red-600 text-xs font-bold cursor-pointer">Изтрий</button>
+                <button onclick="deleteShift('${shift.id}')" class="text-red-600 text-xs font-bold cursor-pointer">${tx("delete")}</button>
             </td>
         </tr>
     `).join('');
@@ -1225,7 +1225,7 @@ async function addShift() {
     const end = document.getElementById("new-shift-end").value;
 
     if (!staffId || !date || !start || !end) {
-        if (errorEl) { errorEl.textContent = "Попълни служител, дата и часове."; errorEl.classList.remove("hidden"); }
+        if (errorEl) { setT(errorEl, "needShift"); errorEl.classList.remove("hidden"); }
         return;
     }
 
@@ -1245,9 +1245,9 @@ async function addShift() {
 }
 
 window.deleteShift = async (id) => {
-    if (!confirm("Да изтрия ли тази смяна от графика?")) return;
+    if (!confirm(t("confirmShift"))) return;
     const { error } = await supabaseClient.from("staff_shifts").delete().eq("id", id);
-    if (error) { alert("Грешка: " + error.message); return; }
+    if (error) { alert(t("error", { e: error.message }), true); return; }
     fetchAndRenderSchedule();
 };
 
@@ -1292,34 +1292,33 @@ async function renderCashShiftStatus() {
 
     if (!openShift) {
         container.innerHTML = `
-            <p class="text-sm text-gray-500 mb-3">В момента няма отворена смяна на касата.</p>
+            <p class="text-sm text-gray-500 mb-3">${tx("noOpenShift")}</p>
             <div class="flex items-center gap-2">
-                <input type="number" step="0.01" min="0" id="opening-cash-input" placeholder="Начална сума в брой €" class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-slate-500">
-                <button id="open-cash-shift-btn" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">▶️ Отвори смяна</button>
+                <input type="number" step="0.01" min="0" id="opening-cash-input" ${txPh("phOpenCash")} class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-slate-500">
+                <button id="open-cash-shift-btn" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">${tx("openShift")}</button>
             </div>
         `;
         const openBtn = document.getElementById("open-cash-shift-btn");
         if (openBtn) openBtn.addEventListener("click", openCashShift);
     } else {
-        const openedTime = new Date(openShift.opened_at).toLocaleString("bg-BG");
         const expected = await calculateExpectedCash(openShift.opened_at, Number(openShift.starting_cash));
 
         container.innerHTML = `
-            <p class="text-sm font-bold text-green-700 mb-1">🟢 Смяна отворена</p>
-            <p class="text-xs text-gray-500 mb-3">от ${openedTime}${openShift.opened_by ? ' · ' + openShift.opened_by : ''}</p>
+            <p class="text-sm font-bold text-green-700 mb-1">${tx("shiftOpen")}</p>
+            <p class="text-xs text-gray-500 mb-3">${tx("since")} ${txDate(openShift.opened_at)}${openShift.opened_by ? ' · ' + openShift.opened_by : ''}</p>
             <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
                 <div class="bg-white rounded-lg p-2 border border-gray-100">
-                    <p class="text-[10px] text-gray-400 uppercase font-bold">Начална сума</p>
+                    <p class="text-[10px] text-gray-400 uppercase font-bold">${tx("startSum")}</p>
                     <p class="font-bold">${Number(openShift.starting_cash).toFixed(2)} €</p>
                 </div>
                 <div class="bg-white rounded-lg p-2 border border-gray-100">
-                    <p class="text-[10px] text-gray-400 uppercase font-bold">Очаквана в момента</p>
+                    <p class="text-[10px] text-gray-400 uppercase font-bold">${tx("expNow")}</p>
                     <p class="font-bold text-amber-600">${expected.toFixed(2)} €</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <input type="number" step="0.01" min="0" id="closing-cash-input" placeholder="Преброена сума в брой €" class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-slate-500">
-                <button id="close-cash-shift-btn" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">⏹️ Затвори смяна</button>
+                <input type="number" step="0.01" min="0" id="closing-cash-input" ${txPh("phCloseCash")} class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-slate-500">
+                <button id="close-cash-shift-btn" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer whitespace-nowrap">${tx("closeShift")}</button>
             </div>
         `;
         const closeBtn = document.getElementById("close-cash-shift-btn");
@@ -1354,7 +1353,7 @@ async function closeCashShift(openShift, expected) {
 
     const closingRaw = document.getElementById("closing-cash-input").value;
     if (closingRaw === "") {
-        if (errorEl) { errorEl.textContent = "Въведи преброената сума в брой."; errorEl.classList.remove("hidden"); }
+        if (errorEl) { setT(errorEl, "needCount"); errorEl.classList.remove("hidden"); }
         return;
     }
     const closingCash = parseFloat(closingRaw);
@@ -1376,8 +1375,8 @@ async function closeCashShift(openShift, expected) {
         return;
     }
 
-    const diffLabel = difference === 0 ? "точно" : (difference > 0 ? `излишък ${difference.toFixed(2)} €` : `недостиг ${Math.abs(difference).toFixed(2)} €`);
-    alert(`Смяната е затворена. Резултат: ${diffLabel}`);
+    const diffLabel = difference === 0 ? t("diffExact") : t(difference > 0 ? "diffPlus" : "diffMinus", { n: Math.abs(difference).toFixed(2) });
+    alert(t("shiftClosed", { r: diffLabel }));
 
     renderCashShiftStatus();
     fetchAndRenderCashHistory();
@@ -1404,8 +1403,8 @@ async function fetchAndRenderCashHistory() {
         const diffClass = diff === 0 ? "text-gray-500" : (diff > 0 ? "text-green-600" : "text-red-600");
         return `
             <tr>
-                <td class="p-2">${new Date(s.opened_at).toLocaleString("bg-BG")}</td>
-                <td class="p-2">${s.closed_at ? new Date(s.closed_at).toLocaleString("bg-BG") : '—'}</td>
+                <td class="p-2">${txDate(s.opened_at)}</td>
+                <td class="p-2">${s.closed_at ? txDate(s.closed_at) : '—'}</td>
                 <td class="p-2 text-right">${Number(s.starting_cash).toFixed(2)} €</td>
                 <td class="p-2 text-right">${Number(s.expected_cash || 0).toFixed(2)} €</td>
                 <td class="p-2 text-right">${Number(s.closing_cash || 0).toFixed(2)} €</td>
@@ -1419,12 +1418,13 @@ async function fetchAndRenderCashHistory() {
 // НАСТРОЙКИ НА МОДУЛИТЕ
 // ============================================================
 
+// Ключове в i18n.js
 const MODULE_LABELS = {
-    stats: "📊 Статистика на продажбите",
-    inventory: "📦 Склад",
-    languages: "🌍 Езици / превод",
-    reservations: "📅 Резервации",
-    shifts: "👥 Смени"
+    stats: "modStats",
+    inventory: "inventory",
+    languages: "modLang",
+    reservations: "reservations",
+    shifts: "teamCash"
 };
 
 const DEFAULT_MODULES = {
@@ -1464,7 +1464,7 @@ function renderModuleToggleList() {
 
     container.innerHTML = Object.keys(MODULE_LABELS).map(key => `
         <label class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5">
-            <span class="text-sm font-bold text-slate-700">${MODULE_LABELS[key]}</span>
+            <span class="text-sm font-bold text-slate-700">${tx(MODULE_LABELS[key])}</span>
             <input type="checkbox" class="module-toggle-checkbox w-4 h-4" data-key="${key}" ${enabledModules[key] ? "checked" : ""}>
         </label>
     `).join('');
@@ -1472,7 +1472,7 @@ function renderModuleToggleList() {
 
 async function saveModuleSettings() {
     const btn = document.getElementById("save-modules-btn");
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ Запазване..."; }
+    if (btn) { btn.disabled = true; setT(btn, "saving"); }
 
     document.querySelectorAll(".module-toggle-checkbox").forEach(cb => {
         enabledModules[cb.dataset.key] = cb.checked;
@@ -1482,15 +1482,15 @@ async function saveModuleSettings() {
         .from("restaurant_settings")
         .upsert({ key: "enabled_modules", value: JSON.stringify(enabledModules) }, { onConflict: "key" });
 
-    if (btn) { btn.disabled = false; btn.textContent = "💾 Запази настройките"; }
+    if (btn) { btn.disabled = false; setT(btn, "saveModules"); }
 
     if (error) {
-        alert("Грешка при запазване на настройките: " + error.message);
+        alert(t("errSave", { e: error.message }), true);
         return;
     }
 
     applyModuleVisibility();
-    alert("Настройките на модулите са запазени!");
+    alert(t("modulesSaved"));
 }
 
 function applyModuleVisibility() {
@@ -1515,7 +1515,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) {
-                alert("Грешка при вход: " + error.message);
+                alert(t("errLogin", { e: error.message }), true);
             } else {
                 currentUserEmail = email;
                 loginForm.classList.add("hidden");
@@ -1562,10 +1562,9 @@ document.addEventListener("DOMContentLoaded", () => {
             e.preventDefault();
 
             const submitBtn = document.getElementById("submit-form-btn");
-            const originalLabel = submitBtn ? submitBtn.textContent : "";
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = "⏳ Качване...";
+                setT(submitBtn, "uploading");
             }
 
             const id = document.getElementById("item-id").value;
@@ -1594,10 +1593,10 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("item-id").value = "";
             const preview = document.getElementById("item-image-preview");
             if (preview) preview.classList.add("hidden");
-            document.getElementById("form-title").textContent = "Добавяне на нов артикул";
+            setT("form-title", "itemNew");
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.textContent = "➕ Добави към менюто";
+                setT(submitBtn, "addToMenu");
             }
             fetchAndRender();
         });

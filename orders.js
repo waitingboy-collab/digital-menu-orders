@@ -26,9 +26,8 @@ async function fetchOrders() {
 function timeAgoLabel(createdAt) {
     const seconds = Math.floor((Date.now() - new Date(createdAt).getTime()) / 1000);
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 1) return "току-що";
-    if (minutes === 1) return "преди 1 мин";
-    return `преди ${minutes} мин`;
+    if (minutes < 1) return t("justNow");
+    return t("minAgo", { n: minutes });
 }
 
 function renderOrders() {
@@ -36,7 +35,7 @@ function renderOrders() {
     const empty = document.getElementById("empty-orders");
     const countEl = document.getElementById("orders-count");
 
-    if (countEl) countEl.textContent = `${activeOrders.length} активни`;
+    setT(countEl, "nActive", { n: activeOrders.length });
 
     if (!grid) return;
 
@@ -54,7 +53,7 @@ function renderOrders() {
 
         const itemsHtml = items.map(it => `
             <li class="flex justify-between text-sm">
-                <span>${it.qty}× ${it.name || 'Без име'}</span>
+                <span>${it.qty}× ${it.name || tx('noName')}</span>
                 <span class="text-gray-400">${(parseFloat(it.price) * it.qty).toFixed(2)} €</span>
             </li>
         `).join('');
@@ -62,14 +61,14 @@ function renderOrders() {
         return `
             <div class="bg-white rounded-2xl shadow-sm border-2 ${isUrgent ? 'border-red-300' : 'border-gray-100'} p-4 flex flex-col gap-3" data-order-id="${order.id}">
                 <div class="flex items-center justify-between">
-                    <span class="text-lg font-black text-slate-800">Маса ${order.table_number}</span>
+                    <span class="text-lg font-black text-slate-800">${tx("tableN", { n: order.table_number })}</span>
                     <span class="text-xs font-bold ${isUrgent ? 'text-red-600' : 'text-gray-400'}" data-time-label>${timeAgoLabel(order.created_at)}</span>
                 </div>
                 <ul class="space-y-1 border-t border-b border-gray-50 py-2">${itemsHtml}</ul>
                 <div class="flex items-center justify-between">
                     <span class="font-bold text-amber-600">${parseFloat(order.total).toFixed(2)} €</span>
                     <button data-complete-order="${order.id}" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
-                        ✅ Готова
+                        ${tx("ready")}
                     </button>
                 </div>
             </div>
@@ -99,7 +98,7 @@ async function completeOrder(orderId) {
         .eq("id", orderId);
 
     if (error) {
-        alert("Грешка при отбелязване на поръчката: " + error.message);
+        alert(t("errReady", { e: error.message }), true);
         return;
     }
     // Realtime подписката ще обнови списъка автоматично; премахваме и локално за мигновен ефект
@@ -119,13 +118,13 @@ function showOrderNotification(order) {
     const card = document.createElement("div");
     card.className = "order-notification-card bg-white border border-gray-200 rounded-2xl shadow-lg p-4 flex items-start gap-3";
 
-    const time = new Date(order.created_at || Date.now()).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" });
+    const time = new Date(order.created_at || Date.now()).toLocaleTimeString(LOCALES[staffLang], { hour: "2-digit", minute: "2-digit" });
     const total = Number(order.total || 0).toFixed(2);
 
     card.innerHTML = `
         <div class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center flex-shrink-0 text-white font-bold">🔔</div>
         <div class="flex-1">
-            <p class="text-sm font-bold text-slate-800">Нова поръчка — маса ${order.table_number || '?'}</p>
+            <p class="text-sm font-bold text-slate-800">${tx("newOrderT", { n: order.table_number || '?' })}</p>
             <p class="text-xs text-gray-500 mt-0.5">${total} € · ${time}</p>
         </div>
         <button class="dismiss-notification-btn text-gray-300 hover:text-gray-600 font-bold cursor-pointer">✕</button>
@@ -188,8 +187,8 @@ function showBrowserNotification(order) {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
 
     const total = Number(order.total || 0).toFixed(2);
-    new Notification(`Нова поръчка — маса ${order.table_number || '?'}`, {
-        body: `Сума: ${total} €`,
+    new Notification(t("newOrderT", { n: order.table_number || '?' }), {
+        body: t("totalN", { n: total }),
     });
 }
 
@@ -208,6 +207,9 @@ function subscribeToOrders() {
         })
         .subscribe();
 }
+
+// При смяна на езика времевите етикети се обновяват веднага
+document.addEventListener("stafflang", refreshTimeLabels);
 
 document.addEventListener("DOMContentLoaded", () => {
     const loginBtn = document.getElementById("login-btn");
@@ -228,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) {
                 if (errorEl) {
-                    errorEl.textContent = "Грешка при вход: " + error.message;
+                    setT(errorEl, "errLogin", { e: error.message });
                     errorEl.classList.remove("hidden");
                 }
             } else {

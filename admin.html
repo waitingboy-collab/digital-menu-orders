@@ -112,6 +112,14 @@ input[type=checkbox]{accent-color:var(--glaze);width:18px;height:18px}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .btn-row.end{justify-content:flex-end}
 
+/* ---------- Език (като в клиентското меню) ---------- */
+.lang,.lang:focus{width:auto;height:40px;padding:0 30px 0 14px;border-radius:999px;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23121833' stroke-width='1.6'/%3E%3C/svg%3E") right 13px center no-repeat;box-shadow:inset 0 0 0 1px var(--rim);font:600 13px var(--sans);color:var(--ink);cursor:pointer;flex:none}
+.lang:focus-visible{outline:2.5px solid var(--glaze);outline-offset:2px;border-radius:999px}
+.login,.login-form{position:relative}
+.login-form .lang{position:absolute;top:calc(20px + env(safe-area-inset-top));right:24px}
+.side-venue{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.side-venue>div{min-width:0}
+
 /* ---------- App shell ---------- */
 .app{min-height:100vh;min-height:100dvh}
 .side{position:fixed;inset:0 auto 0 0;width:var(--side);z-index:40;display:flex;flex-direction:column;background:var(--white);border-right:1px solid var(--rim);padding:22px 16px 18px}
@@ -244,6 +252,7 @@ body.item-open{overflow:hidden}
 @media (max-width:1180px){.split{grid-template-columns:1fr}.split .sticky{position:static}.split .form-card{order:-1}}
 @media (max-width:960px){
   .login{grid-template-columns:1fr}
+  .login-form{position:static}
   .login-art{min-height:auto;padding:28px 24px 34px;border-right:0;border-bottom:1px solid var(--rim)}
   .login-art .big,.login-art .rings{display:none}
   .login-art h1{font-size:42px;margin-top:40px}
@@ -255,6 +264,7 @@ body.item-open{overflow:hidden}
   .topbar .menu-btn{width:44px;height:44px;border:0;border-radius:14px;background:var(--white);box-shadow:inset 0 0 0 1px var(--rim);display:grid;place-items:center}
   .topbar strong{flex:1;font-family:var(--serif);font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .main{margin-left:0;padding:22px 16px 60px}
+  .side-venue .lang{display:none}
   .only-desk{display:none}
   .only-mob{display:block}
 }
@@ -280,22 +290,23 @@ body.item-open{overflow:hidden}
   <div class="login-art">
     <svg class="rings" viewBox="0 0 760 760" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="380" cy="380" r="378"/><circle cx="380" cy="380" r="300"/><circle cx="380" cy="380" r="290" stroke-dasharray="2 8"/><circle cx="380" cy="380" r="220"/></svg>
     <div class="plate big" aria-hidden="true"><b>М</b></div>
-    <div class="brand"><span class="plate"><b>М</b></span>Меню Мениджър</div>
+    <div class="brand"><span class="plate"><b>М</b></span><span data-i18n="brand">Меню Мениджър</span></div>
     <div>
-      <h1>Заведението ти, <em>подредено.</em></h1>
-      <p>Меню, наличности, резервации, екип и каса на едно място. Промените се виждат в менюто на гостите веднага.</p>
+      <h1><span data-i18n="loginTitle1">Заведението ти,</span> <em data-i18n="loginTitle2">подредено.</em></h1>
+      <p data-i18n="loginArt">Меню, наличности, резервации, екип и каса на едно място. Промените се виждат в менюто на гостите веднага.</p>
     </div>
-    <small>© 2026 Радослав Чакъров | Дигитални решения</small>
+    <small data-i18n="copyright">© 2026 Радослав Чакъров | Дигитални решения</small>
   </div>
   <div class="login-form">
+    <select class="lang" aria-label="Език / Language"></select>
     <div class="login-box">
-      <h2>Добре дошъл</h2>
-      <p>Влез с данните за управление на заведението.</p>
-      <label class="fld"><span>Имейл</span><input type="email" id="login-email" autocomplete="username" placeholder="ime@zavedenie.bg"></label>
-      <label class="fld"><span>Парола</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"></label>
-      <button id="login-btn" class="btn btn-primary" type="button">Влез в таблото</button>
+      <h2 data-i18n="welcome">Добре дошъл</h2>
+      <p data-i18n="loginSub">Влез с данните за управление на заведението.</p>
+      <label class="fld"><span data-i18n="email">Имейл</span><input type="email" id="login-email" autocomplete="username" placeholder="ime@zavedenie.bg"></label>
+      <label class="fld"><span data-i18n="password">Парола</span><input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"></label>
+      <button id="login-btn" class="btn btn-primary" type="button" data-i18n="enter">Влез в таблото</button>
       <p id="login-error" class="err hidden"></p>
-      <a href="index.html" class="login-back">← Обратно към менюто</a>
+      <a href="index.html" class="login-back" data-i18n="backToMenu">← Обратно към менюто</a>
     </div>
   </div>
 </section>
@@ -304,31 +315,32 @@ body.item-open{overflow:hidden}
 <div id="admin-dashboard" class="app hidden">
   <div class="scrim" id="scrim"></div>
 
-  <aside class="side" id="side" aria-label="Навигация">
-    <div class="brand"><span class="plate"><b>М</b></span>Меню Мениджър</div>
-    <div class="side-venue"><small>Заведение</small><strong id="venue-name">—</strong></div>
+  <aside class="side" id="side" aria-label="Навигация" data-i18n-aria="navA11y">
+    <div class="brand"><span class="plate"><b>М</b></span><span data-i18n="brand">Меню Мениджър</span></div>
+    <div class="side-venue"><div><small data-i18n="venue">Заведение</small><strong id="venue-name">—</strong></div><select class="lang" aria-label="Език / Language"></select></div>
     <nav class="nav" id="nav">
-      <div class="nav-label">Ежедневно</div>
-      <button type="button" data-go="menu"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>Меню</button>
-      <button type="button" data-go="stats" data-module="stats"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Продажби</button>
-      <button type="button" data-go="reservations" data-module="reservations"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Резервации</button>
-      <div class="nav-label">Управление</div>
-      <button type="button" data-go="inventory" data-module="inventory"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Склад</button>
-      <button type="button" data-go="shifts" data-module="shifts"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>Екип и каса</button>
-      <div class="nav-label">Заведение</div>
-      <button type="button" data-go="languages" data-module="languages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>Езици</button>
-      <button type="button" data-go="settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Настройки</button>
+      <div class="nav-label" data-i18n="daily">Ежедневно</div>
+      <button type="button" data-go="menu"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg><span data-i18n="menu">Меню</span></button>
+      <button type="button" data-go="stats" data-module="stats"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="sales">Продажби</span></button>
+      <button type="button" data-go="reservations" data-module="reservations"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="reservations">Резервации</span></button>
+      <div class="nav-label" data-i18n="manage">Управление</div>
+      <button type="button" data-go="inventory" data-module="inventory"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span data-i18n="inventory">Склад</span></button>
+      <button type="button" data-go="shifts" data-module="shifts"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg><span data-i18n="teamCash">Екип и каса</span></button>
+      <div class="nav-label" data-i18n="venue">Заведение</div>
+      <button type="button" data-go="languages" data-module="languages"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg><span data-i18n="languages">Езици</span></button>
+      <button type="button" data-go="settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="settings">Настройки</span></button>
     </nav>
     <div class="side-foot">
-      <a href="index.html" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Виж менюто</a>
-      <a href="orders.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Поръчки на живо</a>
-      <button id="logout-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>Изход</button>
+      <a href="index.html" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="viewMenu">Виж менюто</span></a>
+      <a href="orders.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i18n="liveOrders">Поръчки на живо</span></a>
+      <button id="logout-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span data-i18n="logout">Изход</span></button>
     </div>
   </aside>
 
   <div class="topbar">
-    <button class="menu-btn" id="menu-btn" type="button" aria-label="Отвори навигацията"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <strong id="topbar-title">Меню</strong>
+    <button class="menu-btn" id="menu-btn" type="button" aria-label="Отвори навигацията" data-i18n-aria="openNav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <strong id="topbar-title" data-i18n="menu">Меню</strong>
+    <select class="lang" aria-label="Език / Language"></select>
   </div>
 
   <main class="main">
@@ -336,15 +348,15 @@ body.item-open{overflow:hidden}
     <!-- ===== МЕНЮ ===== -->
     <section class="view" data-view="menu">
       <div class="view-head">
-        <div><h1>Меню</h1><p>Артикули, цени и наличности. Всяка промяна е видима за гостите веднага.</p></div>
-        <div class="view-tools"><span id="items-count" class="pill-count">0 позиции</span>
-          <button type="button" class="btn btn-dark" id="new-item-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Нов артикул</button></div>
+        <div><h1 data-i18n="menu">Меню</h1><p data-i18n="menuSub">Артикули, цени и наличности. Всяка промяна е видима за гостите веднага.</p></div>
+        <div class="view-tools"><span id="items-count" class="pill-count" data-i18n="nPositions" data-i18n-vars='{"n":0}'>0 позиции</span>
+          <button type="button" class="btn btn-dark" id="new-item-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="newItem">Нов артикул</span></button></div>
       </div>
       <div class="card">
-          <div class="card-head"><h3>Артикули</h3></div>
+          <div class="card-head"><h3 data-i18n="items">Артикули</h3></div>
           <div class="table-wrap only-desk">
             <table>
-              <thead><tr><th>Снимка</th><th>Артикул</th><th>Категория</th><th>Цена</th><th class="c">Наличност</th><th class="c">Статус</th><th class="r">Действия</th></tr></thead>
+              <thead><tr><th data-i18n="photo">Снимка</th><th data-i18n="item">Артикул</th><th data-i18n="category">Категория</th><th data-i18n="price">Цена</th><th class="c" data-i18n="stock">Наличност</th><th class="c" data-i18n="status">Статус</th><th class="r" data-i18n="actions">Действия</th></tr></thead>
               <tbody id="admin-items-table"></tbody>
             </table>
           </div>
@@ -354,32 +366,32 @@ body.item-open{overflow:hidden}
       <div class="drawer-scrim" id="item-scrim"></div>
       <aside class="drawer-panel" id="item-drawer" aria-labelledby="form-title" role="dialog">
         <div class="drawer-head">
-          <h3 id="form-title">Добавяне на нов артикул</h3>
-          <button type="button" class="x-btn" id="item-drawer-close" aria-label="Затвори"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <h3 id="form-title" data-i18n="itemNew">Добавяне на нов артикул</h3>
+          <button type="button" class="x-btn" id="item-drawer-close" aria-label="Затвори" data-i18n-aria="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="drawer-body">
           <form id="add-item-form">
             <input type="hidden" id="item-id">
-            <label class="fld"><span>Име</span><input type="text" id="item-name" placeholder="напр. Шопска салата" required></label>
+            <label class="fld"><span data-i18n="name">Име</span><input type="text" id="item-name" placeholder="напр. Шопска салата" data-i18n-ph="phItemName" required></label>
             <div class="grid2">
-              <label class="fld"><span>Категория</span><input type="text" id="item-category" placeholder="напр. Салати" required></label>
-              <label class="fld"><span>Цена, €</span><input type="number" step="0.01" id="item-price" placeholder="0.00" required></label>
+              <label class="fld"><span data-i18n="category">Категория</span><input type="text" id="item-category" placeholder="напр. Салати" data-i18n-ph="phCategory" required></label>
+              <label class="fld"><span data-i18n="priceEur">Цена, €</span><input type="number" step="0.01" id="item-price" placeholder="0.00" required></label>
             </div>
-            <label class="fld"><span>Описание</span><input type="text" id="item-desc" placeholder="Съставки, грамаж"></label>
-            <label class="fld"><span>Наличност, бр.</span><input type="number" step="1" min="0" id="item-quantity" placeholder="∞"></label>
-            <p class="hint">Остави празно за неограничено количество.</p>
+            <label class="fld"><span data-i18n="description">Описание</span><input type="text" id="item-desc" placeholder="Съставки, грамаж" data-i18n-ph="phDesc"></label>
+            <label class="fld"><span data-i18n="stockPcs">Наличност, бр.</span><input type="number" step="1" min="0" id="item-quantity" placeholder="∞"></label>
+            <p class="hint" data-i18n="hintUnlimited">Остави празно за неограничено количество.</p>
             <div class="fld">
-              <span class="fld-label">Снимка</span>
+              <span class="fld-label" data-i18n="photo">Снимка</span>
               <label class="drop">
                 <input type="file" id="item-image-file" accept="image/*">
                 <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span>
-                <span><span data-file-label>Качи снимка</span><small>Най-добре квадратна, снимана отгоре</small></span>
+                <span><span data-file-label="uploadPhoto" data-i18n="uploadPhoto">Качи снимка</span><small data-i18n="photoHint">Най-добре квадратна, снимана отгоре</small></span>
               </label>
               <input type="hidden" id="item-image">
               <img id="item-image-preview" src="" alt="" class="preview hidden">
             </div>
-            <label class="check-row" for="item-available">Наличен в менюто<input type="checkbox" id="item-available" class="switch" checked></label>
-            <button type="submit" id="submit-form-btn" class="btn btn-primary" style="width:100%;height:52px;margin-top:18px">Добави към менюто</button>
+            <label class="check-row" for="item-available"><span data-i18n="inMenu">Наличен в менюто</span><input type="checkbox" id="item-available" class="switch" checked></label>
+            <button type="submit" id="submit-form-btn" class="btn btn-primary" style="width:100%;height:52px;margin-top:18px" data-i18n="addToMenu">Добави към менюто</button>
           </form>
         </div>
       </aside>
@@ -388,120 +400,120 @@ body.item-open{overflow:hidden}
     <!-- ===== ПРОДАЖБИ ===== -->
     <section id="module-section-stats" class="view off hidden" data-view="stats">
       <div class="view-head">
-        <div><h1>Продажби</h1><p>Оборот и най-продавани артикули от завършените поръчки.</p></div>
+        <div><h1 data-i18n="sales">Продажби</h1><p data-i18n="salesSub">Оборот и най-продавани артикули от завършените поръчки.</p></div>
         <div class="view-tools">
           <select id="stats-period">
-            <option value="today">Днес</option>
-            <option value="week">Последните 7 дни</option>
-            <option value="month">Последните 30 дни</option>
-            <option value="all">Всичко</option>
+            <option value="today" data-i18n="today">Днес</option>
+            <option value="week" data-i18n="last7">Последните 7 дни</option>
+            <option value="month" data-i18n="last30">Последните 30 дни</option>
+            <option value="all" data-i18n="all">Всичко</option>
           </select>
-          <button id="stats-refresh-btn" class="btn btn-ghost" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Опресни</button>
+          <button id="stats-refresh-btn" class="btn btn-ghost" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg><span data-i18n="refresh">Опресни</span></button>
         </div>
       </div>
       <div id="stats-summary">
-        <div class="kpi hero"><p>Оборот</p><p id="stats-total-revenue">0.00 €</p></div>
-        <div class="kpi"><p>Поръчки</p><p id="stats-orders-count">0</p></div>
-        <div class="kpi"><p>Продадени бр.</p><p id="stats-items-count">0</p></div>
+        <div class="kpi hero"><p data-i18n="revenue">Оборот</p><p id="stats-total-revenue">0.00 €</p></div>
+        <div class="kpi"><p data-i18n="orders">Поръчки</p><p id="stats-orders-count">0</p></div>
+        <div class="kpi"><p data-i18n="soldPcs">Продадени бр.</p><p id="stats-items-count">0</p></div>
       </div>
       <div class="card">
-        <div class="card-head"><h3>По артикули</h3></div>
+        <div class="card-head"><h3 data-i18n="byItem">По артикули</h3></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Артикул</th><th class="c">Продадени бр.</th><th class="r">Оборот</th></tr></thead>
+            <thead><tr><th data-i18n="item">Артикул</th><th class="c" data-i18n="soldPcs">Продадени бр.</th><th class="r" data-i18n="revenue">Оборот</th></tr></thead>
             <tbody id="stats-items-table"></tbody>
           </table>
         </div>
-        <p id="stats-empty" class="empty hidden">Няма завършени поръчки за избрания период.</p>
+        <p id="stats-empty" class="empty hidden" data-i18n="statsEmpty">Няма завършени поръчки за избрания период.</p>
       </div>
     </section>
 
     <!-- ===== РЕЗЕРВАЦИИ ===== -->
     <section id="module-section-reservations" class="view off hidden" data-view="reservations">
       <div class="view-head">
-        <div><h1>Резервации</h1><p>Заявките от менюто. Потвърди ги по телефона и маркирай тук.</p></div>
-        <span id="reservations-count" class="pill-count">0 чакащи</span>
+        <div><h1 data-i18n="reservations">Резервации</h1><p data-i18n="resSub">Заявките от менюто. Потвърди ги по телефона и маркирай тук.</p></div>
+        <span id="reservations-count" class="pill-count" data-i18n="nPending" data-i18n-vars='{"n":0}'>0 чакащи</span>
       </div>
       <div class="card">
         <div class="table-wrap" style="margin-top:0">
           <table>
-            <thead><tr><th>Клиент</th><th>Дата / час</th><th class="c">Хора</th><th>Бележка</th><th class="c">Статус</th><th class="r">Действия</th></tr></thead>
+            <thead><tr><th data-i18n="client">Клиент</th><th data-i18n="dateTime">Дата / час</th><th class="c" data-i18n="people">Хора</th><th data-i18n="note">Бележка</th><th class="c" data-i18n="status">Статус</th><th class="r" data-i18n="actions">Действия</th></tr></thead>
             <tbody id="reservations-table"></tbody>
           </table>
         </div>
-        <p id="reservations-empty" class="empty hidden">Няма резервации.</p>
+        <p id="reservations-empty" class="empty hidden" data-i18n="resEmpty">Няма резервации.</p>
       </div>
     </section>
 
     <!-- ===== СКЛАД ===== -->
     <section id="module-section-inventory" class="view off hidden" data-view="inventory">
       <div class="view-head">
-        <div><h1>Склад</h1><p>Наличности, доставчици и зареждания. Продажбите изписват автоматично.</p></div>
+        <div><h1 data-i18n="inventory">Склад</h1><p data-i18n="invSub">Наличности, доставчици и зареждания. Продажбите изписват автоматично.</p></div>
         <div class="view-tools">
-          <span id="inventory-count" class="pill-count">0 артикула</span>
-          <button id="toggle-supplier-form-btn" class="btn btn-ghost" type="button">Доставчик</button>
-          <button id="toggle-inventory-item-form-btn" class="btn btn-ghost" type="button">Складов артикул</button>
-          <button id="toggle-receipt-form-btn" class="btn btn-dark" type="button">Ново зареждане</button>
+          <span id="inventory-count" class="pill-count" data-i18n="nStockItems" data-i18n-vars='{"n":0}'>0 артикула</span>
+          <button id="toggle-supplier-form-btn" class="btn btn-ghost" type="button" data-i18n="supplier">Доставчик</button>
+          <button id="toggle-inventory-item-form-btn" class="btn btn-ghost" type="button" data-i18n="stockItem">Складов артикул</button>
+          <button id="toggle-receipt-form-btn" class="btn btn-dark" type="button" data-i18n="newReceipt">Ново зареждане</button>
         </div>
       </div>
 
       <div id="supplier-form-wrapper" class="card inline-card hidden">
-        <h4>Нов доставчик</h4>
+        <h4 data-i18n="newSupplier">Нов доставчик</h4>
         <div class="grid2">
-          <label class="fld"><span>Име на доставчик</span><input type="text" id="new-supplier-name" placeholder="напр. Метро"></label>
-          <label class="fld"><span>Контакт (незадължително)</span><input type="text" id="new-supplier-contact" placeholder="телефон / имейл"></label>
+          <label class="fld"><span data-i18n="supplierName">Име на доставчик</span><input type="text" id="new-supplier-name" placeholder="напр. Метро" data-i18n-ph="phSupplier"></label>
+          <label class="fld"><span data-i18n="contactOpt">Контакт (незадължително)</span><input type="text" id="new-supplier-contact" placeholder="телефон / имейл" data-i18n-ph="phContact"></label>
         </div>
         <p id="supplier-error" class="err hidden"></p>
         <div class="btn-row end">
-          <button id="cancel-supplier-btn" type="button" class="btn btn-quiet">Отказ</button>
-          <button id="save-supplier-btn" type="button" class="btn btn-primary">Запази доставчик</button>
+          <button id="cancel-supplier-btn" type="button" class="btn btn-quiet" data-i18n="cancel">Отказ</button>
+          <button id="save-supplier-btn" type="button" class="btn btn-primary" data-i18n="saveSupplier">Запази доставчик</button>
         </div>
       </div>
 
       <div id="inventory-item-form-wrapper" class="card inline-card hidden">
         <input type="hidden" id="editing-inventory-item-id">
-        <h4 id="inventory-item-form-title">Нов складов артикул</h4>
+        <h4 id="inventory-item-form-title" data-i18n="newStockItem">Нов складов артикул</h4>
         <div class="grid2">
-          <label class="fld span2"><span>Свързан продукт от менюто (незадължително)</span>
-            <select id="new-item-menu-link"><option value="">— без връзка с менюто —</option></select></label>
-          <label class="fld"><span>Име на складовия артикул</span><input type="text" id="new-item-name" placeholder="напр. Кафе на зърна"></label>
-          <label class="fld"><span>Мерна единица (в която купуваш)</span>
-            <select id="new-item-unit"><option value="бр">бр</option><option value="л">л</option><option value="кг">кг</option></select></label>
-          <div class="fld"><label class="fld-label" for="new-item-stock">Текуща наличност</label><input type="number" step="0.01" id="new-item-stock" placeholder="0">
-            <p class="hint">За нов артикул е началната наличност. При редакция е ръчна корекция след инвентаризация.</p></div>
-          <label class="fld"><span>Праг за ниска наличност</span><input type="number" step="0.01" min="0" id="new-item-min-stock" placeholder="напр. 4"></label>
-          <div class="fld span2"><label class="fld-label" for="new-item-usage">Разход за 1 продажба (в същата мерна единица)</label><input type="number" step="0.0001" min="0" id="new-item-usage" placeholder="напр. 0.008 за 8 г кафе от 1 кг">
-            <p id="usage-calc-hint" class="hint">Остави 1, ако продажбата е 1 цяла единица (напр. 1 бутилка бира).</p></div>
+          <label class="fld span2"><span data-i18n="menuLink">Свързан продукт от менюто (незадължително)</span>
+            <select id="new-item-menu-link"><option value="" data-i18n="noMenuLink">— без връзка с менюто —</option></select></label>
+          <label class="fld"><span data-i18n="stockItemName">Име на складовия артикул</span><input type="text" id="new-item-name" placeholder="напр. Кафе на зърна" data-i18n-ph="phStockItem"></label>
+          <label class="fld"><span data-i18n="unitLabel">Мерна единица (в която купуваш)</span>
+            <select id="new-item-unit"><option value="бр" data-i18n="uPcs">бр</option><option value="л" data-i18n="uL">л</option><option value="кг" data-i18n="uKg">кг</option></select></label>
+          <div class="fld"><label class="fld-label" for="new-item-stock" data-i18n="curStock">Текуща наличност</label><input type="number" step="0.01" id="new-item-stock" placeholder="0">
+            <p class="hint" data-i18n="curStockHint">За нов артикул е началната наличност. При редакция е ръчна корекция след инвентаризация.</p></div>
+          <label class="fld"><span data-i18n="lowThreshold">Праг за ниска наличност</span><input type="number" step="0.01" min="0" id="new-item-min-stock" placeholder="напр. 4" data-i18n-ph="phFour"></label>
+          <div class="fld span2"><label class="fld-label" for="new-item-usage" data-i18n="usageLabel">Разход за 1 продажба (в същата мерна единица)</label><input type="number" step="0.0001" min="0" id="new-item-usage" placeholder="напр. 0.008 за 8 г кафе от 1 кг" data-i18n-ph="phUsage">
+            <p id="usage-calc-hint" class="hint" data-i18n="usageHint">Остави 1, ако продажбата е 1 цяла единица (напр. 1 бутилка бира).</p></div>
         </div>
         <p id="inventory-item-error" class="err hidden"></p>
         <div class="btn-row end">
-          <button id="cancel-inventory-item-btn" type="button" class="btn btn-quiet">Отказ</button>
-          <button id="save-inventory-item-btn" type="button" class="btn btn-primary">Запази артикул</button>
+          <button id="cancel-inventory-item-btn" type="button" class="btn btn-quiet" data-i18n="cancel">Отказ</button>
+          <button id="save-inventory-item-btn" type="button" class="btn btn-primary" data-i18n="saveItem">Запази артикул</button>
         </div>
       </div>
 
       <div id="receipt-form-wrapper" class="card inline-card hidden">
-        <h4>Ново зареждане</h4>
+        <h4 data-i18n="newReceipt">Ново зареждане</h4>
         <div class="grid2">
-          <label class="fld"><span>Доставчик</span><select id="receipt-supplier"><option value="">— без доставчик —</option></select></label>
-          <label class="fld"><span>Номер на фактура</span><input type="text" id="receipt-invoice" placeholder="напр. 0001234"></label>
+          <label class="fld"><span data-i18n="supplier">Доставчик</span><select id="receipt-supplier"><option value="" data-i18n="noSupplier">— без доставчик —</option></select></label>
+          <label class="fld"><span data-i18n="invoiceNo">Номер на фактура</span><input type="text" id="receipt-invoice" placeholder="напр. 0001234" data-i18n-ph="phInvoice"></label>
         </div>
         <div class="fld">
-          <span class="fld-label">Артикули</span>
+          <span class="fld-label" data-i18n="items">Артикули</span>
           <div id="receipt-lines"></div>
-          <button id="add-receipt-line-btn" type="button" class="btn btn-ghost">+ Добави ред</button>
+          <button id="add-receipt-line-btn" type="button" class="btn btn-ghost" data-i18n="addRow">+ Добави ред</button>
         </div>
         <p id="receipt-error" class="err hidden"></p>
         <div class="btn-row end">
-          <button id="cancel-receipt-btn" type="button" class="btn btn-quiet">Отказ</button>
-          <button id="save-receipt-btn" type="button" class="btn btn-primary">Запази зареждане</button>
+          <button id="cancel-receipt-btn" type="button" class="btn btn-quiet" data-i18n="cancel">Отказ</button>
+          <button id="save-receipt-btn" type="button" class="btn btn-primary" data-i18n="saveReceipt">Запази зареждане</button>
         </div>
       </div>
 
       <div class="card">
         <div class="table-wrap" style="margin-top:0">
           <table>
-            <thead><tr><th>Артикул</th><th class="c">Наличност</th><th class="c">Порции</th><th class="c">Ниво</th><th class="r">Посл. покупна цена</th><th class="r">Действия</th></tr></thead>
+            <thead><tr><th data-i18n="item">Артикул</th><th class="c" data-i18n="stock">Наличност</th><th class="c" data-i18n="portions">Порции</th><th class="c" data-i18n="level">Ниво</th><th class="r" data-i18n="lastPrice">Посл. покупна цена</th><th class="r" data-i18n="actions">Действия</th></tr></thead>
             <tbody id="inventory-table"></tbody>
           </table>
         </div>
@@ -511,49 +523,49 @@ body.item-open{overflow:hidden}
     <!-- ===== ЕКИП И КАСА ===== -->
     <section id="module-section-shifts" class="view off hidden" data-view="shifts">
       <div class="view-head">
-        <div><h1>Екип и каса</h1><p>Служители, график на смените и отчет на касата.</p></div>
+        <div><h1 data-i18n="teamCash">Екип и каса</h1><p data-i18n="teamSub">Служители, график на смените и отчет на касата.</p></div>
       </div>
       <div class="seg" role="tablist">
-        <button data-shifts-tab="staff" class="shifts-tab-btn bg-slate-100 text-slate-700" type="button">Персонал</button>
-        <button data-shifts-tab="schedule" class="shifts-tab-btn text-gray-500" type="button">График</button>
-        <button data-shifts-tab="cash" class="shifts-tab-btn text-gray-500" type="button">Каса</button>
+        <button data-shifts-tab="staff" class="shifts-tab-btn bg-slate-100 text-slate-700" type="button" data-i18n="staff">Персонал</button>
+        <button data-shifts-tab="schedule" class="shifts-tab-btn text-gray-500" type="button" data-i18n="schedule">График</button>
+        <button data-shifts-tab="cash" class="shifts-tab-btn text-gray-500" type="button" data-i18n="cash">Каса</button>
       </div>
 
       <div id="shifts-panel-staff" class="card">
-        <h3>Персонал</h3>
+        <h3 data-i18n="staff">Персонал</h3>
         <div class="grid3" style="align-items:end">
-          <label class="fld"><span>Име</span><input type="text" id="new-staff-name" placeholder="Име на служител"></label>
-          <label class="fld"><span>Роля</span><input type="text" id="new-staff-role" placeholder="напр. сервитьор"></label>
-          <div class="fld"><button id="add-staff-btn" class="btn btn-primary" type="button" style="width:100%;height:46px">Добави служител</button></div>
+          <label class="fld"><span data-i18n="name">Име</span><input type="text" id="new-staff-name" placeholder="Име на служител" data-i18n-ph="phStaff"></label>
+          <label class="fld"><span data-i18n="role">Роля</span><input type="text" id="new-staff-role" placeholder="напр. сервитьор" data-i18n-ph="phRole"></label>
+          <div class="fld"><button id="add-staff-btn" class="btn btn-primary" type="button" style="width:100%;height:46px" data-i18n="addEmployee">Добави служител</button></div>
         </div>
         <p id="staff-error" class="err hidden"></p>
         <div class="table-wrap">
-          <table><thead><tr><th>Име</th><th>Роля</th><th class="r">Действия</th></tr></thead><tbody id="staff-table"></tbody></table>
+          <table><thead><tr><th data-i18n="name">Име</th><th data-i18n="role">Роля</th><th class="r" data-i18n="actions">Действия</th></tr></thead><tbody id="staff-table"></tbody></table>
         </div>
       </div>
 
       <div id="shifts-panel-schedule" class="card hidden">
-        <h3>График</h3>
+        <h3 data-i18n="schedule">График</h3>
         <div class="grid2">
-          <label class="fld span2"><span>Служител</span><select id="new-shift-staff"><option value="">— избери служител —</option></select></label>
-          <label class="fld span2"><span>Дата</span><input type="date" id="new-shift-date"></label>
-          <label class="fld"><span>От</span><input type="time" id="new-shift-start"></label>
-          <label class="fld"><span>До</span><input type="time" id="new-shift-end"></label>
+          <label class="fld span2"><span data-i18n="employee">Служител</span><select id="new-shift-staff"><option value="" data-i18n="pickEmployee">— избери служител —</option></select></label>
+          <label class="fld span2"><span data-i18n="date">Дата</span><input type="date" id="new-shift-date"></label>
+          <label class="fld"><span data-i18n="from">От</span><input type="time" id="new-shift-start"></label>
+          <label class="fld"><span data-i18n="to">До</span><input type="time" id="new-shift-end"></label>
         </div>
-        <button id="add-shift-btn" class="btn btn-primary" type="button" style="margin-top:16px">Добави смяна</button>
+        <button id="add-shift-btn" class="btn btn-primary" type="button" style="margin-top:16px" data-i18n="addShift">Добави смяна</button>
         <p id="shift-error" class="err hidden"></p>
         <div class="table-wrap">
-          <table><thead><tr><th>Служител</th><th>Дата</th><th>Часове</th><th class="r">Действия</th></tr></thead><tbody id="schedule-table"></tbody></table>
+          <table><thead><tr><th data-i18n="employee">Служител</th><th data-i18n="date">Дата</th><th data-i18n="hours">Часове</th><th class="r" data-i18n="actions">Действия</th></tr></thead><tbody id="schedule-table"></tbody></table>
         </div>
       </div>
 
       <div id="shifts-panel-cash" class="card hidden">
-        <h3>Каса</h3>
+        <h3 data-i18n="cash">Каса</h3>
         <div id="cash-shift-status" style="margin-top:14px"></div>
         <p id="cash-error" class="err hidden"></p>
-        <h4 style="margin-top:26px">История на смените</h4>
+        <h4 style="margin-top:26px" data-i18n="shiftHistory">История на смените</h4>
         <div class="table-wrap">
-          <table><thead><tr><th>Отворена</th><th>Затворена</th><th class="r">Начална</th><th class="r">Очаквана</th><th class="r">Преброена</th><th class="r">Разлика</th></tr></thead><tbody id="cash-history-table"></tbody></table>
+          <table><thead><tr><th data-i18n="opened">Отворена</th><th data-i18n="closed">Затворена</th><th class="r" data-i18n="starting">Начална</th><th class="r" data-i18n="expected">Очаквана</th><th class="r" data-i18n="counted">Преброена</th><th class="r" data-i18n="difference">Разлика</th></tr></thead><tbody id="cash-history-table"></tbody></table>
         </div>
       </div>
     </section>
@@ -561,14 +573,14 @@ body.item-open{overflow:hidden}
     <!-- ===== ЕЗИЦИ ===== -->
     <section id="module-section-languages" class="view off hidden" data-view="languages">
       <div class="view-head">
-        <div><h1>Езици</h1><p>Гостите избират език в менюто. Преводът е автоматичен (DeepL) и се пази, не се превежда при всяко зареждане.</p></div>
+        <div><h1 data-i18n="languages">Езици</h1><p data-i18n="langSub">Гостите избират език в менюто. Преводът е автоматичен (DeepL) и се пази, не се превежда при всяко зареждане.</p></div>
       </div>
       <div class="card">
-        <h3>Езици на менюто</h3>
+        <h3 data-i18n="menuLangs">Езици на менюто</h3>
         <div id="language-checkboxes"></div>
         <div class="btn-row">
-          <button id="save-languages-btn" class="btn btn-ghost" type="button">Запази езици</button>
-          <button id="translate-menu-btn" class="btn btn-primary" type="button">Преведи менюто</button>
+          <button id="save-languages-btn" class="btn btn-ghost" type="button" data-i18n="saveLangs">Запази езици</button>
+          <button id="translate-menu-btn" class="btn btn-primary" type="button" data-i18n="translateMenu">Преведи менюто</button>
         </div>
         <p id="translate-status" class="status-line ok-text hidden"></p>
         <p id="translate-error" class="err hidden"></p>
@@ -578,42 +590,43 @@ body.item-open{overflow:hidden}
     <!-- ===== НАСТРОЙКИ ===== -->
     <section class="view off" data-view="settings">
       <div class="view-head">
-        <div><h1>Настройки</h1><p>Как изглежда заведението в менюто и кои модули ползваш.</p></div>
+        <div><h1 data-i18n="settings">Настройки</h1><p data-i18n="setSub">Как изглежда заведението в менюто и кои модули ползваш.</p></div>
       </div>
       <div class="card">
-        <h3>Име на заведението</h3>
+        <h3 data-i18n="venueName">Име на заведението</h3>
         <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-          <label class="fld" style="flex:1;min-width:220px"><span>Показва се най-горе в менюто</span><input type="text" id="restaurant-name-input" placeholder="напр. Бистро Орех"></label>
-          <button id="save-res-name-btn" class="btn btn-primary" type="button" style="height:46px">Запази името</button>
+          <label class="fld" style="flex:1;min-width:220px"><span data-i18n="venueNameHint">Показва се най-горе в менюто</span><input type="text" id="restaurant-name-input" placeholder="напр. Бистро Орех" data-i18n-ph="phVenue"></label>
+          <button id="save-res-name-btn" class="btn btn-primary" type="button" style="height:46px" data-i18n="saveName">Запази името</button>
         </div>
       </div>
       <div class="card">
-        <h3>Снимка на заведението</h3>
-        <p class="lead">Показва се като кръгъл медальон над името в менюто. Незадължително.</p>
+        <h3 data-i18n="venuePhoto">Снимка на заведението</h3>
+        <p class="lead" data-i18n="venuePhotoSub">Показва се като кръгъл медальон над името в менюто. Незадължително.</p>
         <div class="fld">
           <label class="drop">
             <input type="file" id="bg-image-file" accept="image/*">
             <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span>
-            <span><span data-file-label>Избери снимка</span><small>JPG или PNG</small></span>
+            <span><span data-file-label="choosePhoto" data-i18n="choosePhoto">Избери снимка</span><small data-i18n="jpgPng">JPG или PNG</small></span>
           </label>
           <img id="bg-image-preview" src="" alt="" class="preview hidden" style="width:180px;height:180px;border-radius:50%">
         </div>
         <div class="btn-row">
-          <button id="save-bg-btn" class="btn btn-primary" type="button">Запази снимката</button>
-          <button id="remove-bg-btn" class="btn btn-danger" type="button">Премахни</button>
+          <button id="save-bg-btn" class="btn btn-primary" type="button" data-i18n="savePhoto">Запази снимката</button>
+          <button id="remove-bg-btn" class="btn btn-danger" type="button" data-i18n="remove">Премахни</button>
         </div>
       </div>
       <div class="card">
-        <h3>Модули</h3>
-        <p class="lead">Изключи модул, който не ползваш, и той изчезва от таблото.</p>
+        <h3 data-i18n="modules">Модули</h3>
+        <p class="lead" data-i18n="modulesSub">Изключи модул, който не ползваш, и той изчезва от таблото.</p>
         <div id="module-toggle-list"></div>
-        <div class="btn-row"><button id="save-modules-btn" class="btn btn-primary" type="button">Запази модулите</button></div>
+        <div class="btn-row"><button id="save-modules-btn" class="btn btn-primary" type="button" data-i18n="saveModules">Запази модулите</button></div>
       </div>
     </section>
 
   </main>
 </div>
 
+<script src="i18n.js"></script>
 <script src="admin.js"></script>
 <script>
 /* =========================================================
@@ -622,13 +635,12 @@ body.item-open{overflow:hidden}
    ========================================================= */
 (function () {
   const $ = id => document.getElementById(id);
-  const TITLES = { menu: "Меню", stats: "Продажби", reservations: "Резервации", inventory: "Склад", shifts: "Екип и каса", languages: "Езици", settings: "Настройки" };
+  const TITLES = { menu: "menu", stats: "sales", reservations: "reservations", inventory: "inventory", shifts: "teamCash", languages: "languages", settings: "settings" }; // ключове в i18n.js
   const EMOJI = /^[\s\p{Extended_Pictographic}\u200d\ufe0f\u20e3]+/u;
 
   /* ---- Известия вместо alert() ---- */
-  function toast(msg) {
+  function toast(msg, isErr = false) {
     const text = String(msg ?? "");
-    const isErr = /грешка|моля|error|въведи|избери|попълни/i.test(text);
     const el = document.createElement("div");
     el.className = "toast" + (isErr ? " err-t" : "");
     el.setAttribute("role", isErr ? "alert" : "status");
@@ -643,13 +655,18 @@ body.item-open{overflow:hidden}
   const views = () => Array.from(document.querySelectorAll(".view[data-view]"));
   const isAvailable = name => { const v = document.querySelector(`.view[data-view="${name}"]`); return v && !v.classList.contains("hidden"); };
   let current = null;
+  function setTitles() {
+    if (current) setT("topbar-title", TITLES[current]);
+    document.title = (current ? t(TITLES[current]) + " | " : "") + t("brand");
+  }
+  document.addEventListener("stafflang", setTitles);
+  setTitles();
   function go(name, push = true) {
     if (!TITLES[name] || !isAvailable(name)) name = "menu";
     current = name;
     views().forEach(v => v.classList.toggle("off", v.dataset.view !== name));
     document.querySelectorAll("#nav [data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === name ? "page" : "false"));
-    $("topbar-title").textContent = TITLES[name];
-    document.title = TITLES[name] + " | Меню Мениджър";
+    setTitles();
     if (push && location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
     document.body.classList.remove("drawer");
     window.scrollTo(0, 0);
@@ -676,9 +693,9 @@ body.item-open{overflow:hidden}
   function resetItemForm() {
     form.reset(); $("item-id").value = ""; $("item-image").value = "";
     $("item-image-preview").classList.add("hidden");
-    $("form-title").textContent = "Добавяне на нов артикул";
-    $("submit-form-btn").textContent = "Добави към менюто";
-    document.querySelectorAll("#item-drawer [data-file-label]").forEach(l => l.textContent = l.dataset.orig);
+    setT("form-title", "itemNew");
+    setT("submit-form-btn", "addToMenu");
+    document.querySelectorAll("#item-drawer [data-file-label]").forEach(l => setT(l, l.dataset.fileLabel));
   }
   $("new-item-btn").addEventListener("click", () => { resetItemForm(); openItem(); });
   $("item-drawer-close").addEventListener("click", closeItem);
@@ -686,8 +703,8 @@ body.item-open{overflow:hidden}
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeItem(); });
   form.addEventListener("submit", () => { savingItem = true; });
   new MutationObserver(() => {
-    if (savingItem && $("form-title").textContent === "Добавяне на нов артикул" && !$("submit-form-btn").disabled) {
-      savingItem = false; closeItem(); toast("Артикулът е запазен.");
+    if (savingItem && $("form-title").dataset.i18n === "itemNew" && !$("submit-form-btn").disabled) {
+      savingItem = false; closeItem(); toast(t("itemSaved"));
     }
   }).observe($("item-drawer"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled"] });
 
@@ -713,9 +730,10 @@ body.item-open{overflow:hidden}
   /* ---- Име на избрания файл ---- */
   document.querySelectorAll(".drop input[type=file]").forEach(inp => inp.addEventListener("change", () => {
     const lbl = inp.closest(".drop").querySelector("[data-file-label]");
-    if (lbl) lbl.textContent = inp.files && inp.files[0] ? inp.files[0].name : lbl.dataset.orig || lbl.textContent;
+    if (!lbl) return;
+    if (inp.files && inp.files[0]) { delete lbl.dataset.i18n; lbl.textContent = inp.files[0].name; } // име на файл — не се превежда
+    else setT(lbl, lbl.dataset.fileLabel);
   }));
-  document.querySelectorAll("[data-file-label]").forEach(l => l.dataset.orig = l.textContent);
 
   /* ---- Вход: Enter, запазена сесия, изход ---- */
   $("login-password").addEventListener("keydown", e => { if (e.key === "Enter") $("login-btn").click(); });
