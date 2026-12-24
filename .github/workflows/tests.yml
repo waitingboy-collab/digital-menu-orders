@@ -1,0 +1,54 @@
+name: Тестове
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # бутон „Run workflow“ за ръчно пускане
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    name: Playwright (C#)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests/DigitalMenu.Tests
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Компилиране
+        run: dotnet build --configuration Release
+
+      - name: Инсталиране на браузъра
+        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Пускане на тестовете
+        run: >
+          dotnet test --configuration Release --no-build
+          --results-directory TestResults
+          --logger "console;verbosity=normal"
+          --logger "html;LogFileName=doklad.html"
+
+      - name: Доклад
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: doklad-ot-testovete
+          path: |
+            tests/DigitalMenu.Tests/TestResults
+            tests/DigitalMenu.Tests/bin/Release/net10.0/TestResults
+          if-no-files-found: ignore
+          retention-days: 14

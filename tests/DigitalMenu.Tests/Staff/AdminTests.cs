@@ -1,0 +1,151 @@
+using System.Text.Json.Nodes;
+using DigitalMenu.Tests.Support;
+using Microsoft.Playwright;
+
+namespace DigitalMenu.Tests.Staff;
+
+/// <summary>Админ панелът: вход, артикули, резервации, модули и превод.</summary>
+[Parallelizable(ParallelScope.Self)]
+public class AdminTests : SiteTest
+{
+    private ILocator Dashboard => Page.Locator("#admin-dashboard");
+    private ILocator Row(string text) => Page.Locator("#admin-items-table tr").Filter(new() { HasText = text });
+    private ILocator Toast => Page.Locator(".toast");
+
+    private async Task OpenAdminAsync(string view = "menu")
+    {
+        await SignInAsync("admin.html");
+        await Expect(Dashboard).ToBeVisibleAsync();
+        await Expect(Row("Шопска салата")).ToHaveCountAsync(1);
+        if (view != "menu") await Page.Locator($"#nav [data-go={view}]").ClickAsync();
+    }
+
+    [Test, Description("Грешна парола не пуска в панела")]
+    public async Task SignIn_WrongPassword_IsRejected()
+    {
+        await SignInAsync("admin.html", password: "грешна");
+        await Expect(Toast).ToContainTextAsync("Грешка при вход");
+        await Expect(Dashboard).ToBeHiddenAsync();
+    }
+
+    [Test, Description("Вярна парола отваря панела с всички артикули")]
+    public async Task SignIn_ShowsAllItems()
+    {
+        await OpenAdminAsync();
+        await Expect(Page.Locator("#items-count")).ToHaveTextAsync("6 позиции");
+        await Expect(Page.Locator("#venue-name")).ToHaveTextAsync("Тестово бистро");
+    }
+
+    [Test, Description("Нов артикул се записва и се появява в списъка")]
+    public async Task Item_CanBeAdded()
+    {
+        await OpenAdminAsync();
+        await Page.Locator("#new-item-btn").ClickAsync();
+        await Page.Locator("#item-name").FillAsync("Таратор");
+        await Page.Locator("#item-category").FillAsync("Супи");
+        await Page.Locator("#item-price").FillAsync("3.50");
+        await Page.Locator("#submit-form-btn").ClickAsync();
+        await Expect(Toast).ToContainTextAsync("Артикулът е запазен.");
+        await Expect(Row("Таратор")).ToContainTextAsync("€3.5");
+    }
+
+    [TestCase("Шопска салата", TestName = "Item_CanBeEdited")]
+    [TestCase("Шот \"Текила Сънрайз\"", TestName = "Item_WithQuotesInName_CanBeEdited")]
+    public async Task Item_Edit(string name)
+    {
+        await OpenAdminAsync();
+        await Row(name).GetByRole(AriaRole.Button, new() { Name = "Редактирай" }).ClickAsync();
+        await Expect(Page.Locator("#item-name")).ToHaveValueAsync(name);
+        await Page.Locator("#item-price").FillAsync("5.55");
+        await Page.Locator("#submit-form-btn").ClickAsync();
+        await Expect(Row(name)).ToContainTextAsync("€5.55");
+        Assert.That(Db.WritesTo("menu_items", "PATCH").Count(), Is.EqualTo(1));
+    }
+
+    [Test, Description("Изтриването става само след потвърждение")]
+    public async Task Item_IsDeletedOnlyAfterConfirmation()
+    {
+        await OpenAdminAsync();
+        var delete = Row("Айрян").GetByRole(AriaRole.Button, new() { Name = "Изтрий" });
+
+        Page.Dialog += Dismiss;
+        await delete.ClickAsync();
+        await Expect(Row("Айрян")).ToHaveCountAsync(1);
+        Assert.That(Db.WritesTo("menu_items", "DELETE"), Is.Empty);
+        Page.Dialog -= Dismiss;
+
+        Page.Dialog += async (_, d) => await d.AcceptAsync();
+        await delete.ClickAsync();
+        await Expect(Row("Айрян")).ToHaveCountAsync(0);
+
+        static async void Dismiss(object? _, IDialog d) => await d.DismissAsync();
+    }
+
+    [Test, Description("Спряно от персонала ястие изчезва от менюто на гостите")]
+    public async Task Item_MarkedSoldOut_DisappearsFromGuestMenu()
+    {
+        await OpenAdminAsync();
+        await Row("Айрян").GetByRole(AriaRole.Button, new() { Name = "Наличен" }).ClickAsync();
+        await Expect(Row("Айрян")).ToContainTextAsync("Изчерпан");
+        await OpenMenuAsync();
+        await Expect(Dish("Шопска салата")).ToBeVisibleAsync();
+        await Expect(Dish("Айрян")).ToHaveCountAsync(0);
+    }
+
+    [Test, Description("Чакаща резервация може да се потвърди")]
+    public async Task Reservation_CanBeConfirmed()
+    {
+        await OpenAdminAsync("reservations");
+        await Expect(Page.Locator("#reservations-count")).ToHaveTextAsync("1 чакащи");
+        await Page.Locator("#reservations-table").GetByRole(AriaRole.Button, new() { Name = "Потвърди" }).ClickAsync();
+        await Expect(Page.Locator("#reservations-table")).ToContainTextAsync("Потвърдена");
+        await Expect(Page.Locator("#reservations-count")).ToHaveTextAsync("0 чакащи");
+    }
+
+    [Test, Description("Сигурност: HTML код в резервация се показва като текст и не се изпълнява")]
+    public async Task Reservation_WithHtml_IsShownAsText()
+    {
+        const string attack = "<img src=x onerror=\"window.hacked=true\">";
+        var r = Db.Table("reservations")[0]!;
+        r["customer_name"] = attack;
+        r["phone"] = attack;
+        r["notes"] = attack;
+        await OpenAdminAsync("reservations");
+        await Expect(Page.Locator("#reservations-table tr")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#reservations-table img")).ToHaveCountAsync(0);
+        Assert.That(await Page.EvaluateAsync<bool>("() => window.hacked === true"), Is.False);
+    }
+
+    [Test, Description("Изключен модул изчезва от навигацията")]
+    public async Task Module_CanBeSwitchedOff()
+    {
+        await OpenAdminAsync("settings");
+        await Page.Locator(".module-toggle-checkbox[data-key=inventory]").UncheckAsync();
+        await Page.Locator("#save-modules-btn").ClickAsync();
+        await Expect(Toast).ToContainTextAsync("Настройките на модулите са запазени!");
+        await Expect(Page.Locator("#nav [data-go=inventory]")).ToBeHiddenAsync();
+        await Expect(Page.Locator("#nav [data-go=reservations]")).ToBeVisibleAsync();
+    }
+
+    [Test, Description("„Преведи менюто“ записва превода и гостът го вижда (DeepL е подменен)")]
+    public async Task TranslateMenu_IsVisibleToGuests()
+    {
+        Db.Table("restaurant_settings").Single(s => (string?)s!["key"] == "enabled_languages")!["value"] = "en";
+        await Context.RouteAsync(Site + "api/translate", async route =>
+        {
+            var texts = JsonNode.Parse(route.Request.PostData!)!["texts"]!.AsArray();
+            var translated = new JsonArray(texts.Select(x => (JsonNode)$"EN:{x}").ToArray());
+            await route.FulfillAsync(new() { ContentType = "application/json", Body = new JsonObject { ["translations"] = translated }.ToJsonString() });
+        });
+
+        await OpenAdminAsync("languages");
+        await Expect(Page.Locator(".language-checkbox[value=en]")).ToBeCheckedAsync();
+        await Page.Locator("#translate-menu-btn").ClickAsync();
+        await Expect(Page.Locator("#translate-status")).ToContainTextAsync("Готово!");
+
+        await OpenMenuAsync();
+        await Page.Locator("#language-select").SelectOptionAsync("en");
+        await Expect(Dish("EN:Айрян")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#categories-nav")).ToContainTextAsync("EN:Салати");
+    }
+}

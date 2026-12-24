@@ -1,0 +1,192 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Web;
+using Microsoft.Playwright;
+
+namespace DigitalMenu.Tests.Support;
+
+/// <summary>
+/// Supabase в паметта. Прихваща всички заявки към *.supabase.co, така че
+/// тестовете никога не стигат до истинската база на заведението.
+/// Поддържа само това, което сайтът ползва: четене, филтри, запис, вход.
+/// </summary>
+public sealed class FakeSupabase
+{
+    public const string Email = "test@zavedenie.bg";
+    public const string Password = "test-password";
+
+    private readonly Dictionary<string, JsonArray> _tables = TestData.Create();
+    private readonly Lock _lock = new();
+    private int _nextId = 1000;
+
+    /// <summary>Всеки запис, който сайтът е направил: "POST orders", "PATCH menu_items"…</summary>
+    public ConcurrentQueue<(string Method, string Table, JsonNode? Body)> Writes { get; } = new();
+
+    /// <summary>Заявки, които фалшивата база не е могла да обработи — значи тестът трябва да се допълни.</summary>
+    public ConcurrentQueue<string> Errors { get; } = new();
+
+    /// <summary>Таблица, при чийто запис сървърът връща грешка (за негативни тестове).</summary>
+    public string? FailWritesTo { get; set; }
+
+    public JsonArray Table(string name) => _tables.TryGetValue(name, out var t) ? t : _tables[name] = [];
+
+    public IEnumerable<JsonNode?> WritesTo(string table, string method = "POST") =>
+        Writes.Where(w => w.Table == table && w.Method == method).Select(w => w.Body);
+
+    public async Task HandleAsync(IRoute route)
+    {
+        var uri = new Uri(route.Request.Url);
+        int status;
+        JsonNode? body;
+        try
+        {
+            (status, body) = Respond(route.Request, uri);
+        }
+        catch (Exception e)
+        {
+            Errors.Enqueue($"{route.Request.Method} {uri.PathAndQuery}: {e.Message}");
+            (status, body) = (500, new JsonObject { ["message"] = e.Message });
+        }
+        await route.FulfillAsync(new()
+        {
+            Status = status,
+            ContentType = "application/json",
+            Headers = new Dictionary<string, string>
+            {
+                ["access-control-allow-origin"] = "*",
+                ["access-control-allow-headers"] = "*",
+                ["access-control-allow-methods"] = "*",
+            },
+            Body = body?.ToJsonString() ?? "",
+        });
+    }
+
+    private (int Status, JsonNode? Body) Respond(IRequest request, Uri uri)
+    {
+        lock (_lock)
+        {
+            var path = uri.AbsolutePath;
+            var body = string.IsNullOrEmpty(request.PostData) ? null : JsonNode.Parse(request.PostData);
+
+            if (path == "/auth/v1/token") return SignIn(body);
+            if (path.StartsWith("/auth/v1/")) return (200, new JsonObject());
+            if (path.StartsWith("/rest/v1/rpc/")) return Rpc(path["/rest/v1/rpc/".Length..], body);
+            if (path.StartsWith("/rest/v1/")) return Rest(request, uri, path["/rest/v1/".Length..], body);
+            return (404, new JsonObject { ["message"] = "Непозната заявка: " + path });
+        }
+    }
+
+    private static (int, JsonNode?) SignIn(JsonNode? body)
+    {
+        if ((string?)body?["email"] != Email || (string?)body?["password"] != Password)
+            return (400, new JsonObject { ["error_code"] = "invalid_credentials", ["msg"] = "Invalid login credentials" });
+
+        static string Part(string json) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
+        var jwt = $"{Part("""{"alg":"HS256","typ":"JWT"}""")}.{Part($$"""{"sub":"u1","role":"authenticated","exp":{{expires}}}""")}.{Part("test")}";
+        return (200, new JsonObject
+        {
+            ["access_token"] = jwt, ["token_type"] = "bearer", ["expires_in"] = 3600, ["expires_at"] = expires,
+            ["refresh_token"] = "test-refresh",
+            ["user"] = new JsonObject { ["id"] = "u1", ["aud"] = "authenticated", ["role"] = "authenticated", ["email"] = Email },
+        });
+    }
+
+    private (int, JsonNode?) Rpc(string name, JsonNode? body)
+    {
+        if (name == "decrement_menu_stock")
+        {
+            var item = Table("menu_items").FirstOrDefault(i => i!["id"]!.ToString() == body!["item_id"]!.ToString());
+            if (item?["quantity"] is { } q) item["quantity"] = (int)Math.Max(0, Number(q) - Number(body!["qty"]!));
+            return (200, null);
+        }
+        return (200, new JsonArray()); // get_top_selling_items
+    }
+
+    private (int, JsonNode?) Rest(IRequest request, Uri uri, string table, JsonNode? body)
+    {
+        var rows = Table(table);
+        var query = HttpUtility.ParseQueryString(uri.Query);
+        var matching = rows.Where(r => Matches(r!, query)).ToList();
+        var wantsSingle = request.Headers.GetValueOrDefault("accept", "").Contains("vnd.pgrst.object");
+        var prefer = request.Headers.GetValueOrDefault("prefer", "");
+
+        if (request.Method == "GET") return (200, Result(matching, wantsSingle));
+
+        Writes.Enqueue((request.Method, table, body?.DeepClone()));
+        if (FailWritesTo == table) return (500, new JsonObject { ["message"] = "Сървърът не отговаря" });
+
+        switch (request.Method)
+        {
+            case "POST":
+                var added = new List<JsonNode?>();
+                foreach (var source in body is JsonArray many ? many.ToList() : [body])
+                {
+                    var row = source!.DeepClone().AsObject();
+                    var key = query["on_conflict"];
+                    if (prefer.Contains("merge-duplicates") && key is not null)
+                        foreach (var old in rows.Where(r => r![key]?.ToString() == row[key]?.ToString()).ToList()) rows.Remove(old);
+                    row.TryAdd("id", ++_nextId);
+                    row.TryAdd("created_at", DateTime.UtcNow.ToString("o"));
+                    if (table is "staff_members" or "inventory_items") row.TryAdd("is_active", true);
+                    if (table == "cash_shifts") row.TryAdd("opened_at", DateTime.UtcNow.ToString("o"));
+                    rows.Add(row);
+                    added.Add(row);
+                }
+                return (201, prefer.Contains("return=representation") ? Result(added, wantsSingle) : null);
+
+            case "PATCH":
+                foreach (var row in matching)
+                    foreach (var (name, value) in body!.AsObject()) row![name] = value?.DeepClone();
+                return (200, null);
+
+            case "DELETE":
+                foreach (var row in matching) rows.Remove(row);
+                return (200, null);
+        }
+        return (405, null);
+    }
+
+    private static JsonNode? Result(List<JsonNode?> rows, bool single) =>
+        single ? rows.FirstOrDefault()?.DeepClone() : new JsonArray(rows.Select(r => r?.DeepClone()).ToArray());
+
+    /// <summary>Филтрите на PostgREST: ?status=eq.new&amp;is_active=eq.true&amp;or=(…)</summary>
+    private static bool Matches(JsonNode row, System.Collections.Specialized.NameValueCollection query)
+    {
+        foreach (var column in query.AllKeys)
+        {
+            if (column is null or "select" or "order" or "limit" or "columns" or "on_conflict") continue;
+            foreach (var filter in query.GetValues(column)!)
+            {
+                var ok = column == "or"
+                    ? filter.Trim('(', ')').Split(',').Any(part => part.Split('.', 2) is [var c, var f] && Test(row[c], f))
+                    : Test(row[column], filter);
+                if (!ok) return false;
+            }
+        }
+        return true;
+    }
+
+    private static double Number(JsonNode value) => double.Parse(value.ToString(), CultureInfo.InvariantCulture);
+
+    private static bool Test(JsonNode? value, string filter)
+    {
+        var m = Regex.Match(filter, @"^(\w+)\.(.*)$", RegexOptions.Singleline);
+        var (op, expected) = (m.Groups[1].Value, m.Groups[2].Value);
+        var actual = value?.ToString();
+        if (value?.GetValueKind() is JsonValueKind.True or JsonValueKind.False) actual = actual!.ToLowerInvariant();
+        return op switch
+        {
+            "eq" => actual == expected,
+            "neq" => actual != expected,
+            "is" => (actual ?? "null") == expected,
+            "in" => expected.Trim('(', ')').Split(',').Select(x => x.Trim('"')).Contains(actual),
+            "gt" => value is not null && Number(value) > double.Parse(expected, CultureInfo.InvariantCulture),
+            "gte" => value is not null && string.CompareOrdinal(actual, expected) >= 0,
+            _ => throw new NotSupportedException($"Филтърът '{filter}' не се поддържа от фалшивата база."),
+        };
+    }
+}
