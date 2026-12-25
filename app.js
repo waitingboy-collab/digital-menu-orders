@@ -44,6 +44,7 @@ const UI = {
     resTitle: "Резервация на маса", rName: "Име", rPhone: "Телефон", rDate: "Дата", rTime: "Час",
     rParty: "Брой хора", rNotes: "Бележка (незадължително)", rSend: "Изпрати заявка за резервация",
     rFill: "Моля, попълни име, телефон, дата и час.", rDone: "Заявката е изпратена!",
+    rBadParty: "Броят хора трябва да е цяло число от 1 до 50.", rBadPhone: "Телефонът може да съдържа само цифри, интервали и „+“ (поне 6 цифри).", rPastDate: "Избери днешна или бъдеща дата.",
     rDoneSub: "Заведението ще потвърди резервацията ти по телефона.", today: "Днес", tomorrow: "Утре",
     addA11y: "Добави", maxReached: "Няма повече налични."
   },
@@ -64,6 +65,7 @@ const UI = {
     resTitle: "Book a table", rName: "Name", rPhone: "Phone", rDate: "Date", rTime: "Time",
     rParty: "Guests", rNotes: "Note (optional)", rSend: "Send booking request",
     rFill: "Please fill in name, phone, date and time.", rDone: "Request sent!",
+    rBadParty: "The number of guests must be a whole number from 1 to 50.", rBadPhone: "The phone number can contain only digits, spaces and “+” (at least 6 digits).", rPastDate: "Please choose today or a later date.",
     rDoneSub: "The restaurant will confirm your booking by phone.", today: "Today", tomorrow: "Tomorrow",
     addA11y: "Add", maxReached: "No more in stock."
   }
@@ -122,7 +124,8 @@ function readTableFromUrl() {
 
 /* ---------- Зареждане ---------- */
 function renderSkeleton() {
-  $("menu-container").innerHTML = '<section class="sec"><div class="grid">' + Array.from({ length: 6 }, () =>
+  $("menu-container").classList.add("loading");
+  $("menu-container").innerHTML = '<section class="sec"><div class="sec-head"><h2><span class="sk" style="width:4.5ch;height:1em"></span></h2><span class="rule"></span></div><div class="grid">' + Array.from({ length: 6 }, () =>
     '<div class="dish" style="cursor:default"><div class="plate"><span class="sk" style="width:70%;height:70%;border-radius:50%"></span></div><span class="sk" style="width:70%;height:18px"></span><span class="sk" style="width:90%;height:11px;margin-top:10px"></span><span class="sk" style="width:40%;height:14px;margin-top:14px"></span><span class="sk" style="width:100%;height:44px;margin-top:14px"></span></div>'
   ).join("") + "</div></section>";
 }
@@ -156,7 +159,8 @@ function applySettings({ name, bg, langs, catTrans }) {
   const title = $("restaurant-title");
   title.textContent = state.name || "Меню";
   document.title = state.name ? state.name + " | Меню" : "Дигитално QR Меню";
-  if (bg) { $("bg-photo").style.backgroundImage = `url("${String(bg).replace(/"/g, "%22")}")`; $("bg-photo-wrap").classList.remove("hidden"); }
+  $("bg-photo-wrap").classList.toggle("hidden", !bg);
+  if (bg) { $("bg-photo").style.backgroundImage = `url("${String(bg).replace(/"/g, "%22")}")`; }
   if (catTrans) { try { state.catTrans = typeof catTrans === "string" ? JSON.parse(catTrans) : catTrans; } catch (e) { state.catTrans = {}; } }
   const enabled = Array.isArray(langs) ? langs : (langs ? String(langs).split(",").map(s => s.trim()).filter(Boolean) : []);
   const sel = $("language-select");
@@ -184,13 +188,15 @@ async function loadAll() {
   }
 }
 function showLoadError() {
+  $("bg-photo-wrap").classList.add("hidden");
+  $("menu-container").classList.remove("loading");
   $("restaurant-title").textContent = state.name || "Меню";
   $("menu-container").innerHTML = `<div class="state"><p>${esc(t("loadFail"))}</p><button type="button" class="btn-soft" id="retry-btn">${esc(t("retry"))}</button></div>`;
   $("retry-btn").addEventListener("click", loadAll);
 }
 
 /* ---------- Рендер ---------- */
-function renderAll() { renderCategoryButtons(); renderMenu(); renderCartBadge(); }
+function renderAll() { $("menu-container").classList.remove("loading"); renderCategoryButtons(); renderMenu(); renderCartBadge(); }
 
 function renderCategoryButtons() {
   const nav = $("categories-nav");
@@ -447,14 +453,35 @@ function updateModalQty() {
 }
 
 /* ---------- Резервации ---------- */
+const RES_FIELDS = ["reservation-name", "reservation-phone", "reservation-date", "reservation-time", "reservation-party-size"];
+/* Връща [поле, ключ на съобщението] за първата грешка или null */
+function reservationProblem() {
+  const val = id => $(id).value.trim();
+  const empty = RES_FIELDS.slice(0, 4).find(id => !val(id));
+  if (empty) return [empty, "rFill"];
+  const phone = val("reservation-phone");
+  if (!/^[\d +]+$/.test(phone) || phone.replace(/\D/g, "").length < 6) return ["reservation-phone", "rBadPhone"];
+  if (val("reservation-date") < localISO()) return ["reservation-date", "rPastDate"];
+  const party = val("reservation-party-size");
+  if (!/^\d{1,2}$/.test(party) || Number(party) < 1 || Number(party) > 50) return ["reservation-party-size", "rBadParty"];
+  return null;
+}
 async function submitReservation() {
   const err = $("reservation-error"), btn = $("submit-reservation-btn");
   err.classList.add("hidden");
+  RES_FIELDS.forEach(id => { $(id).removeAttribute("aria-invalid"); $(id).removeAttribute("aria-describedby"); });
+  const problem = reservationProblem();
+  if (problem) {
+    const field = $(problem[0]);
+    err.textContent = t(problem[1]); err.classList.remove("hidden");
+    field.setAttribute("aria-invalid", "true"); field.setAttribute("aria-describedby", "reservation-error");
+    field.focus({ preventScroll: true }); err.scrollIntoView({ block: "nearest" });
+    return;
+  }
   const name = $("reservation-name").value.trim(), phone = $("reservation-phone").value.trim();
   const date = $("reservation-date").value, time = $("reservation-time").value;
-  const partySize = parseInt($("reservation-party-size").value, 10) || 1;
+  const partySize = Number($("reservation-party-size").value);
   const notes = $("reservation-notes").value.trim() || null;
-  if (!name || !phone || !date || !time) { err.textContent = t("rFill"); err.classList.remove("hidden"); return; }
   btn.disabled = true; btn.textContent = t("sending");
   let error = null;
   if (state.demo) await new Promise(r => setTimeout(r, 700));

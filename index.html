@@ -12,7 +12,7 @@
 <style>
 :root{
   --porcelain:#F3F4F7; --white:#FFFFFF; --mist:#E9ECF2; --rim:#E3E7EF;
-  --ink:#121833; --ink-2:#596178; --ink-3:#8C93A6;
+  --ink:#121833; --ink-2:#596178; --ink-3:#666D82;
   --glaze:#1E3CB4; --glaze-deep:#162C8A; --glaze-soft:#E6EBFA; --glaze-line:#CDD6F3;
   --alert:#B42318;
   --serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;
@@ -34,8 +34,8 @@ button:disabled{cursor:not-allowed}
 
 /* ---------- Top ---------- */
 .demo-note{background:var(--glaze);color:#fff;font-size:12.5px;font-weight:600;text-align:center;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top))}
-.topline{display:flex;align-items:center;gap:10px;min-height:40px;padding-top:calc(14px + env(safe-area-inset-top))}
-.demo-note:not(.hidden)+header .topline{padding-top:14px}
+.topline{display:flex;align-items:center;gap:10px;min-height:calc(50px + env(safe-area-inset-top));padding-top:calc(14px + env(safe-area-inset-top))}
+.demo-note:not(.hidden)~header .topline{min-height:50px;padding-top:14px}
 .topline .spacer{flex:1}
 .table-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border-radius:999px;background:var(--white);box-shadow:inset 0 0 0 1px var(--rim);font-size:13.5px;font-weight:600}
 .table-chip i{width:26px;height:26px;border-radius:50%;background:var(--glaze);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700}
@@ -49,6 +49,8 @@ button:disabled{cursor:not-allowed}
 .medallion div{width:100%;height:100%;border-radius:50%;background:var(--mist) center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(18,24,51,.06)}
 .title{font-family:var(--serif);font-weight:500;font-size:clamp(46px,13vw,92px);line-height:.95;letter-spacing:-.015em;margin:26px auto 0;max-width:12ch;overflow-wrap:anywhere;min-height:.95em}
 .medallion:not(.hidden)+.title{margin-top:0}
+.demo .medallion{display:none}
+.demo .medallion+.title{margin-top:26px}
 .hero-sub{font-family:var(--serif);font-style:italic;font-size:21px;color:var(--ink-2);margin:12px auto 0;max-width:30ch;line-height:1.35}
 .res-link{display:inline-flex;align-items:center;gap:9px;margin-top:22px;height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:14px;letter-spacing:.01em;transition:background .2s}
 .res-link:hover{background:var(--glaze)}
@@ -63,7 +65,7 @@ button:disabled{cursor:not-allowed}
 /* ---------- Tabs ---------- */
 .tabs-bar{position:sticky;top:0;z-index:20;margin-top:22px;background:rgba(243,244,247,.9);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);transition:box-shadow .25s}
 .tabs-bar.stuck{box-shadow:0 1px 0 var(--rim)}
-.tabs{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:1040px;margin:0 auto;padding:6px 12px 4px}
+.tabs{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none;min-height:56px;max-width:1040px;margin:0 auto;padding:6px 12px 4px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;position:relative;border:0;background:none;height:46px;padding:0 14px;font-weight:600;font-size:14px;color:var(--ink-3);white-space:nowrap;transition:color .2s}
 .tab:hover{color:var(--ink)}
@@ -72,6 +74,8 @@ button:disabled{cursor:not-allowed}
 .tab[aria-current="true"]::after{transform:scale(1)}
 
 /* ---------- Menu ---------- */
+/* Мястото е запазено, докато менюто се зарежда — нищо не подскача */
+#menu-container.loading{min-height:100vh;min-height:100svh}
 .sec{scroll-margin-top:64px;padding-top:40px}
 .sec-head{display:flex;align-items:center;gap:16px}
 .sec-head h2{font-family:var(--serif);font-style:italic;font-weight:500;font-size:clamp(36px,9vw,48px);line-height:1;letter-spacing:-.01em;margin:0}
@@ -179,6 +183,7 @@ button:disabled{cursor:not-allowed}
 .field input,.field textarea{width:100%;height:54px;border:0;border-radius:18px;background:var(--porcelain);padding:0 18px;font:500 16px var(--sans);color:var(--ink);transition:box-shadow .2s,background .2s}
 .field textarea{height:90px;padding:15px 18px;resize:vertical}
 .field input:focus,.field textarea:focus{outline:none;background:var(--white);box-shadow:inset 0 0 0 1.5px var(--glaze)}
+.sheet [aria-invalid="true"],.sheet [aria-invalid="true"]:focus{box-shadow:inset 0 0 0 1.5px var(--alert)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .quick{display:flex;gap:6px;margin-top:8px}
 .quick button{height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--porcelain);font-size:13px;font-weight:600;color:var(--ink-2)}
@@ -186,7 +191,7 @@ button:disabled{cursor:not-allowed}
 .party{display:flex;align-items:center;justify-content:space-between;height:54px;border-radius:18px;background:var(--porcelain);padding:0 4px}
 .party button{width:46px;height:46px;border:0;border-radius:50%;background:transparent;font-size:20px}
 .party button:hover{background:var(--white)}
-.party input{width:50px;height:100%;border:0;background:transparent;text-align:center;font:700 17px var(--sans);color:var(--ink);-moz-appearance:textfield}
+.party input{width:50px;height:100%;padding:0;border:0;background:transparent;text-align:center;font:700 17px var(--sans);color:var(--ink);-moz-appearance:textfield}
 .party input::-webkit-inner-spin-button,.party input::-webkit-outer-spin-button{-webkit-appearance:none}
 .err{color:var(--alert);font-size:14px;font-weight:600;margin:14px 0 0}
 
@@ -263,6 +268,7 @@ body.has-bar .tilt-ask{bottom:calc(96px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <div id="demo-note" class="demo-note hidden" data-i18n="demo">Демо меню — поръчките не се изпращат.</div>
+<script>if(new URLSearchParams(location.search).has("demo")){document.getElementById("demo-note").classList.remove("hidden");document.documentElement.classList.add("demo")}</script>
 
 <header>
   <div class="wrap topline">
@@ -275,7 +281,7 @@ body.has-bar .tilt-ask{bottom:calc(96px + env(safe-area-inset-bottom))}
       <circle cx="320" cy="320" r="318" stroke-width="1"/><circle cx="320" cy="320" r="262" stroke-width="1"/>
       <circle cx="320" cy="320" r="252" stroke-width="1" stroke-dasharray="2 7"/><circle cx="320" cy="320" r="196" stroke-width="1"/>
     </svg>
-    <div id="bg-photo-wrap" class="medallion hidden"><div id="bg-photo"></div></div>
+    <div id="bg-photo-wrap" class="medallion"><div id="bg-photo"></div></div>
     <h1 id="restaurant-title" class="title"><span class="sk sk-title"></span></h1>
     <p class="hero-sub" data-i18n="heroSub">Избери спокойно. Поръчката идва направо на масата ти.</p>
     <button id="reservation-fab" class="res-link" type="button">
@@ -295,7 +301,7 @@ body.has-bar .tilt-ask{bottom:calc(96px + env(safe-area-inset-bottom))}
 </div>
 
 <main class="wrap">
-  <div id="menu-container" aria-live="polite"></div>
+  <div id="menu-container" class="loading" aria-live="polite"></div>
   <footer class="foot">
     <a href="admin.html" class="staff-link" rel="nofollow">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
