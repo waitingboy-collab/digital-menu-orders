@@ -43,7 +43,10 @@ const UI = {
     retry: "Опитай пак", sendErr: "Поръчката не беше изпратена: ", noTable: "Без маса",
     resTitle: "Резервация на маса", rName: "Име", rPhone: "Телефон", rDate: "Дата", rTime: "Час",
     rParty: "Брой хора", rNotes: "Бележка (незадължително)", rSend: "Изпрати заявка за резервация",
-    rFill: "Моля, попълни име, телефон, дата и час.", rDone: "Заявката е изпратена!",
+    rFill: "Моля, попълни име, телефон, дата и час.",
+    rBadPhone: "Телефонът може да съдържа само цифри, интервали и „+“ и трябва да има поне 6 цифри.",
+    rPastDate: "Датата не може да е по-рано от днес.",
+    rBadParty: "Броят хора трябва да е цяло число от 1 до 50.", rDone: "Заявката е изпратена!",
     rDoneSub: "Заведението ще потвърди резервацията ти по телефона.", today: "Днес", tomorrow: "Утре",
     addA11y: "Добави", maxReached: "Няма повече налични."
   },
@@ -63,13 +66,59 @@ const UI = {
     retry: "Try again", sendErr: "The order wasn't sent: ", noTable: "No table",
     resTitle: "Book a table", rName: "Name", rPhone: "Phone", rDate: "Date", rTime: "Time",
     rParty: "Guests", rNotes: "Note (optional)", rSend: "Send booking request",
-    rFill: "Please fill in name, phone, date and time.", rDone: "Request sent!",
+    rFill: "Please fill in name, phone, date and time.",
+    rBadPhone: "The phone number can contain only digits, spaces and “+”, and needs at least 6 digits.",
+    rPastDate: "The date can't be earlier than today.",
+    rBadParty: "The number of guests must be a whole number from 1 to 50.", rDone: "Request sent!",
     rDoneSub: "The restaurant will confirm your booking by phone.", today: "Today", tomorrow: "Tomorrow",
     addA11y: "Add", maxReached: "No more in stock."
+  },
+  // На останалите езици са преведени само съобщенията на формата за резервация; другото е на английски
+  de: {
+    rFill: "Bitte gib Name, Telefon, Datum und Uhrzeit an.",
+    rBadPhone: "Die Telefonnummer darf nur Ziffern, Leerzeichen und „+“ enthalten und braucht mindestens 6 Ziffern.",
+    rPastDate: "Das Datum darf nicht vor heute liegen.",
+    rBadParty: "Die Personenzahl muss eine ganze Zahl von 1 bis 50 sein."
+  },
+  ru: {
+    rFill: "Пожалуйста, укажите имя, телефон, дату и время.",
+    rBadPhone: "Телефон может содержать только цифры, пробелы и «+», минимум 6 цифр.",
+    rPastDate: "Дата не может быть раньше сегодняшней.",
+    rBadParty: "Количество гостей должно быть целым числом от 1 до 50."
+  },
+  el: {
+    rFill: "Συμπλήρωσε όνομα, τηλέφωνο, ημερομηνία και ώρα.",
+    rBadPhone: "Το τηλέφωνο μπορεί να περιέχει μόνο ψηφία, κενά και «+» και πρέπει να έχει τουλάχιστον 6 ψηφία.",
+    rPastDate: "Η ημερομηνία δεν μπορεί να είναι πριν από σήμερα.",
+    rBadParty: "Ο αριθμός ατόμων πρέπει να είναι ακέραιος από 1 έως 50."
+  },
+  ro: {
+    rFill: "Te rugăm să completezi numele, telefonul, data și ora.",
+    rBadPhone: "Telefonul poate conține doar cifre, spații și „+” și trebuie să aibă cel puțin 6 cifre.",
+    rPastDate: "Data nu poate fi înainte de azi.",
+    rBadParty: "Numărul de persoane trebuie să fie un număr întreg de la 1 la 50."
+  },
+  tr: {
+    rFill: "Lütfen ad, telefon, tarih ve saati doldurun.",
+    rBadPhone: "Telefon yalnızca rakam, boşluk ve “+” içerebilir ve en az 6 rakam olmalıdır.",
+    rPastDate: "Tarih bugünden önce olamaz.",
+    rBadParty: "Kişi sayısı 1 ile 50 arasında bir tam sayı olmalıdır."
+  },
+  fr: {
+    rFill: "Merci d'indiquer le nom, le téléphone, la date et l'heure.",
+    rBadPhone: "Le téléphone ne peut contenir que des chiffres, des espaces et « + », avec au moins 6 chiffres.",
+    rPastDate: "La date ne peut pas être antérieure à aujourd'hui.",
+    rBadParty: "Le nombre de personnes doit être un nombre entier de 1 à 50."
+  },
+  it: {
+    rFill: "Inserisci nome, telefono, data e ora.",
+    rBadPhone: "Il telefono può contenere solo cifre, spazi e «+» e deve avere almeno 6 cifre.",
+    rPastDate: "La data non può essere precedente a oggi.",
+    rBadParty: "Il numero di persone deve essere un numero intero da 1 a 50."
   }
 };
 const t = (k, vars) => {
-  let s = (state.lang === "bg" ? UI.bg : UI.en)[k] ?? UI.bg[k] ?? k;
+  let s = UI[state.lang]?.[k] ?? UI.en[k] ?? UI.bg[k] ?? k;
   if (vars) for (const v in vars) s = s.replace("{" + v + "}", vars[v]);
   return s;
 };
@@ -447,18 +496,27 @@ function updateModalQty() {
 }
 
 /* ---------- Резервации ---------- */
+/* Връща ключа на съобщението за първата грешка или null, ако всичко е наред */
+function reservationError({ name, phone, date, time, party }) {
+  if (!name || !phone || !date || !time) return "rFill";
+  if (!/^[0-9 +]+$/.test(phone) || phone.replace(/[^0-9]/g, "").length < 6) return "rBadPhone";
+  if (date < localISO()) return "rPastDate";
+  if (!/^[0-9]+$/.test(party) || Number(party) < 1 || Number(party) > 50) return "rBadParty";
+  return null;
+}
 async function submitReservation() {
   const err = $("reservation-error"), btn = $("submit-reservation-btn");
   err.classList.add("hidden");
   const name = $("reservation-name").value.trim(), phone = $("reservation-phone").value.trim();
   const date = $("reservation-date").value, time = $("reservation-time").value;
-  const partySize = parseInt($("reservation-party-size").value, 10) || 1;
+  const party = $("reservation-party-size").value.trim();
   const notes = $("reservation-notes").value.trim() || null;
-  if (!name || !phone || !date || !time) { err.textContent = t("rFill"); err.classList.remove("hidden"); return; }
+  const problem = reservationError({ name, phone, date, time, party });
+  if (problem) { err.textContent = t(problem); err.classList.remove("hidden"); return; }
   btn.disabled = true; btn.textContent = t("sending");
   let error = null;
   if (state.demo) await new Promise(r => setTimeout(r, 700));
-  else ({ error } = await sb.from("reservations").insert([{ customer_name: name, phone, reservation_date: date, reservation_time: time, party_size: partySize, notes, status: "pending" }]));
+  else ({ error } = await sb.from("reservations").insert([{ customer_name: name, phone, reservation_date: date, reservation_time: time, party_size: Number(party), notes, status: "pending" }]));
   btn.disabled = false; btn.textContent = t("rSend");
   if (error) { err.textContent = t("sendErr") + error.message; err.classList.remove("hidden"); return; }
   ["reservation-name", "reservation-phone", "reservation-date", "reservation-time", "reservation-notes"].forEach(i => $(i).value = "");
