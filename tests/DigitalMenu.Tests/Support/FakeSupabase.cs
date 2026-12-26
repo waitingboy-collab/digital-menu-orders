@@ -34,6 +34,9 @@ public sealed class FakeSupabase
     /// <summary>Отговорът при <see cref="FailWritesTo"/>, когато базата отказва записа (напр. от тригер), вместо обща грешка 500.</summary>
     public JsonObject? Rejection { get; set; }
 
+    /// <summary>Таблица без право на промяна: както при RLS, UPDATE и DELETE минават без грешка, но засягат 0 реда.</summary>
+    public string? IgnoreWritesTo { get; set; }
+
     public JsonArray Table(string name) => _tables.TryGetValue(name, out var t) ? t : _tables[name] = [];
 
     public IEnumerable<JsonNode?> WritesTo(string table, string method = "POST") =>
@@ -123,6 +126,9 @@ public sealed class FakeSupabase
         if (FailWritesTo == table && Rejection is not null) return (400, Rejection.DeepClone());
         if (FailWritesTo == table) return (500, new JsonObject { ["message"] = "Сървърът не отговаря" });
 
+        if (IgnoreWritesTo == table) matching.Clear();
+        var wantsRows = prefer.Contains("return=representation");
+
         switch (request.Method)
         {
             case "POST":
@@ -140,16 +146,16 @@ public sealed class FakeSupabase
                     rows.Add(row);
                     added.Add(row);
                 }
-                return (201, prefer.Contains("return=representation") ? Result(added, wantsSingle) : null);
+                return (201, wantsRows ? Result(added, wantsSingle) : null);
 
             case "PATCH":
                 foreach (var row in matching)
                     foreach (var (name, value) in body!.AsObject()) row![name] = value?.DeepClone();
-                return (200, null);
+                return (200, wantsRows ? Result(matching, wantsSingle) : null);
 
             case "DELETE":
                 foreach (var row in matching) rows.Remove(row);
-                return (200, null);
+                return (200, wantsRows ? Result(matching, wantsSingle) : null);
         }
         return (405, null);
     }

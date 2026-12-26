@@ -85,6 +85,55 @@ public class AdminTests : SiteTest
         Assert.That(Db.WritesTo("menu_items", "PATCH").Count(), Is.EqualTo(1));
     }
 
+    [Test, Description("Ако базата не промени нищо (изтекъл вход, няма право), панелът не казва „запазен“ и пази въведеното")]
+    public async Task Item_EditIgnoredByDatabase_ShowsErrorAndKeepsForm()
+    {
+        const string name = "Шопска салата";
+        await OpenAdminAsync();
+        Db.IgnoreWritesTo = "menu_items";
+        await Row(name).GetByRole(AriaRole.Button, new() { Name = "Редактирай" }).ClickAsync();
+        await Page.Locator("#item-price").FillAsync("5.55");
+        await Page.Locator("#submit-form-btn").ClickAsync();
+        await Expect(Toast).ToContainTextAsync("нищо не беше променено");
+        await Expect(Page.Locator("#submit-form-btn")).ToHaveTextAsync("Запази промените");
+        await Expect(Page.Locator("#item-price")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#item-price")).ToHaveValueAsync("5.55");
+        await Expect(Row(name)).ToContainTextAsync("€4.8");
+
+        Db.IgnoreWritesTo = null;
+        await Page.Locator("#submit-form-btn").ClickAsync();
+        await Expect(Toast.Filter(new() { HasText = "Артикулът е запазен." })).ToBeVisibleAsync();
+        await Expect(Row(name)).ToContainTextAsync("€5.55");
+    }
+
+    [Test, Description("При грешка от сървъра новият артикул не се губи")]
+    public async Task Item_AddFails_ShowsErrorAndKeepsForm()
+    {
+        await OpenAdminAsync();
+        Db.FailWritesTo = "menu_items";
+        await Page.Locator("#new-item-btn").ClickAsync();
+        await Page.Locator("#item-name").FillAsync("Таратор");
+        await Page.Locator("#item-category").FillAsync("Супи");
+        await Page.Locator("#item-price").FillAsync("3.50");
+        await Page.Locator("#submit-form-btn").ClickAsync();
+        await Expect(Toast).ToContainTextAsync("Сървърът не отговаря");
+        await Expect(Page.Locator("#item-name")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#item-name")).ToHaveValueAsync("Таратор");
+        await Expect(Page.Locator("#submit-form-btn")).ToBeEnabledAsync();
+    }
+
+    [TestCase("Изтрий", TestName = "Item_DeleteIgnoredByDatabase_ShowsError")]
+    [TestCase("Наличен", TestName = "Item_AvailabilityIgnoredByDatabase_ShowsError")]
+    public async Task Item_ActionIgnoredByDatabase(string button)
+    {
+        await OpenAdminAsync();
+        Db.IgnoreWritesTo = "menu_items";
+        Page.Dialog += async (_, d) => await d.AcceptAsync();
+        await Row("Айрян").GetByRole(AriaRole.Button, new() { Name = button }).ClickAsync();
+        await Expect(Toast).ToContainTextAsync("нищо не беше променено");
+        await Expect(Row("Айрян")).ToHaveCountAsync(1);
+    }
+
     [Test, Description("Изтриването става само след потвърждение")]
     public async Task Item_IsDeletedOnlyAfterConfirmation()
     {

@@ -687,7 +687,6 @@ body.item-open{overflow:hidden}
 
   /* ---- Чекмедже за артикул ---- */
   const form = $("add-item-form");
-  let savingItem = false;
   function openItem() {
     document.body.classList.add("item-open");
     // Не местим курсора, ако вече се пише в друго поле на формата
@@ -705,12 +704,7 @@ body.item-open{overflow:hidden}
   $("item-drawer-close").addEventListener("click", closeItem);
   $("item-scrim").addEventListener("click", closeItem);
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeItem(); });
-  form.addEventListener("submit", () => { savingItem = true; });
-  new MutationObserver(() => {
-    if (savingItem && $("form-title").dataset.i18n === "itemNew" && !$("submit-form-btn").disabled) {
-      savingItem = false; closeItem(); toast(t("itemSaved"));
-    }
-  }).observe($("item-drawer"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled"] });
+  form.addEventListener("itemsaved", () => { closeItem(); toast(t("itemSaved")); }); // admin.js го праща само при успешен запис
 
   /* ---- Чистим емоджи от бутоните, които admin.js пренаписва ---- */
   function cleanButtons(root) {

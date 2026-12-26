@@ -108,16 +108,25 @@ async function fetchAndRender() {
     }
 }
 
+// Изпълнява запис в menu_items и връща текст на грешката или null при успех.
+// При изтекъл вход или липсващо право базата не връща грешка, а променя 0 реда,
+// затова записът е успешен само ако тя върне променения ред.
+async function itemWriteError(query) {
+    const { data, error } = await query.select("id");
+    if (error) return error.message;
+    return data && data.length ? null : t("errNothingSaved");
+}
+
 // Бърза промяна на наличността директно от таблицата (+1 / -1)
 window.adjustStock = async (id, currentQty, delta) => {
     const newQty = Math.max(0, currentQty + delta);
-    const { error } = await supabaseClient
+    const problem = await itemWriteError(supabaseClient
         .from("menu_items")
         .update({ quantity: newQty })
-        .eq("id", id);
+        .eq("id", id));
 
-    if (error) {
-        alert(t("errStock", { e: error.message }), true);
+    if (problem) {
+        alert(t("errStock", { e: problem }), true);
         return;
     }
     fetchAndRender();
@@ -125,13 +134,13 @@ window.adjustStock = async (id, currentQty, delta) => {
 
 // Бързо превключване на наличност директно от таблицата
 window.toggleAvailability = async (id, currentlyAvailable) => {
-    const { error } = await supabaseClient
+    const problem = await itemWriteError(supabaseClient
         .from("menu_items")
         .update({ is_available: !currentlyAvailable })
-        .eq("id", id);
+        .eq("id", id));
 
-    if (error) {
-        alert(t("errStock", { e: error.message }), true);
+    if (problem) {
+        alert(t("errStock", { e: problem }), true);
         return;
     }
     fetchAndRender();
@@ -242,7 +251,8 @@ window.editItem = (id, name, cat, price, desc, img, available, qty) => {
 // Функция за изтриване
 window.deleteItem = async (id) => {
     if(confirm(t("confirmDelItem"))) {
-        await supabaseClient.from("menu_items").delete().eq("id", id);
+        const problem = await itemWriteError(supabaseClient.from("menu_items").delete().eq("id", id));
+        if (problem) { alert(t("error", { e: problem }), true); return; }
         fetchAndRender();
     }
 };
@@ -1583,10 +1593,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 quantity: qtyRaw === "" ? null : parseInt(qtyRaw, 10)
             };
 
-            if (id) {
-                await supabaseClient.from("menu_items").update(data).eq("id", id);
-            } else {
-                await supabaseClient.from("menu_items").insert([data]);
+            const items = supabaseClient.from("menu_items");
+            const problem = await itemWriteError(id ? items.update(data).eq("id", id) : items.insert([data]));
+            if (problem) {
+                // Формата остава отворена с въведеното, за да се опита пак
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    setT(submitBtn, id ? "saveChanges" : "addToMenu");
+                }
+                alert(t("errSave", { e: problem }), true);
+                return;
             }
 
             addForm.reset();
@@ -1598,6 +1614,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 submitBtn.disabled = false;
                 setT(submitBtn, "addToMenu");
             }
+            addForm.dispatchEvent(new CustomEvent("itemsaved"));
             fetchAndRender();
         });
     }
