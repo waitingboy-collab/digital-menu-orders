@@ -34,7 +34,7 @@ const UI = {
     results: "Резултати", other: "Други",
     noResults: "Нищо не съвпада с „{q}“.", clearSearch: "Изчисти търсенето",
     empty: "Менюто все още е празно.", popular: "Любимо", left: "Остават {n} бр.",
-    noName: "Без име", add: "Добави в поръчката", addShort: "Добави", addBtn: "Добави", dishes1: "ястие", dishesN: "ястия", viewOrder: "Виж поръчката",
+    noName: "Без име", add: "Добави в поръчката", addShort: "Добави", addBtn: "Добави", viewOrder: "Виж поръчката",
     unit1: "артикул", unitN: "артикула", yourOrder: "Поръчката ти", total: "Общо",
     perItem: "/ бр.", tableLabel: "Номер на маса", send: "Изпрати поръчката", sending: "Изпращане…",
     cartEmpty: "Количката е празна.", needTable: "Моля, въведи номер на маса.",
@@ -59,7 +59,7 @@ const UI = {
     results: "Results", other: "Other",
     noResults: "Nothing matches “{q}”.", clearSearch: "Clear search",
     empty: "The menu is empty for now.", popular: "Favourite", left: "Only {n} left",
-    noName: "Untitled", add: "Add to order", addShort: "Add", addBtn: "Add", dishes1: "item", dishesN: "items", viewOrder: "View order",
+    noName: "Untitled", add: "Add to order", addShort: "Add", addBtn: "Add", viewOrder: "View order",
     unit1: "item", unitN: "items", yourOrder: "Your order", total: "Total",
     perItem: "each", tableLabel: "Table number", send: "Send order", sending: "Sending…",
     cartEmpty: "Your order is empty.", needTable: "Please enter your table number.",
@@ -323,7 +323,7 @@ function renderMenu() {
   const box = $("menu-container");
   if (!state.items.length) { box.innerHTML = `<div class="state"><p>${esc(t("empty"))}</p></div>`; return; }
   const q = state.search;
-  const head = (title, n, id) => `<div class="sec-head"><h2>${esc(title)}</h2><span class="rule"></span><span class="cnt">${n} ${esc(n === 1 ? t("dishes1") : t("dishesN"))}</span></div>`;
+  const head = (title, n, id) => `<div class="sec-head"><h2>${esc(title)}</h2><span class="rule"></span><span class="cnt">${n} ${esc(n === 1 ? t("unit1") : t("unitN"))}</span></div>`;
   if (q) {
     const hits = state.items.filter(i =>
       [getItemText(i, "name"), i.name, getItemText(i, "description")].some(s => (s || "").toLowerCase().includes(q)));

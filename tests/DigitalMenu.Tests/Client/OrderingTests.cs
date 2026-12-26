@@ -33,6 +33,15 @@ public class OrderingTests : SiteTest
         await Expect(Dish("Свършило ястие")).ToHaveCountAsync(0);
     }
 
+    [TestCase("bg", "1 артикул", "3 артикула")]
+    [TestCase("en", "1 item", "3 items")]
+    public async Task CategoryCount_IsNeutral_ForFoodAndDrinks(string lang, string salads, string drinks)
+    {
+        await OpenMenuAsync();
+        if (lang != "bg") await Page.Locator("#language-select").SelectOptionAsync(lang);
+        await Expect(Page.Locator(".sec-head .cnt")).ToHaveTextAsync([salads, drinks]);
+    }
+
     [Test, Description("Клик върху ястие отваря детайлите му")]
     public async Task Dish_Click_OpensDetails()
     {
