@@ -202,7 +202,8 @@ function readTableFromUrl() {
 
 /* ---------- Зареждане ---------- */
 function renderSkeleton() {
-  $("menu-container").innerHTML = '<section class="sec"><div class="grid">' + Array.from({ length: 6 }, () =>
+  $("menu-container").classList.add("loading");
+  $("menu-container").innerHTML = '<section class="sec"><div class="sec-head"><h2><span class="sk" style="width:4.5ch;height:1em"></span></h2><span class="rule"></span></div><div class="grid">' + Array.from({ length: 6 }, () =>
     '<div class="dish" style="cursor:default"><div class="plate"><span class="sk" style="width:70%;height:70%;border-radius:50%"></span></div><span class="sk" style="width:70%;height:18px"></span><span class="sk" style="width:90%;height:11px;margin-top:10px"></span><span class="sk" style="width:40%;height:14px;margin-top:14px"></span><span class="sk" style="width:100%;height:44px;margin-top:14px"></span></div>'
   ).join("") + "</div></section>";
 }
@@ -236,7 +237,8 @@ function applySettings({ name, bg, langs, catTrans }) {
   const title = $("restaurant-title");
   title.textContent = state.name || "Меню";
   document.title = state.name ? state.name + " | Меню" : "Дигитално QR Меню";
-  if (bg) { $("bg-photo").style.backgroundImage = `url("${String(bg).replace(/"/g, "%22")}")`; $("bg-photo-wrap").classList.remove("hidden"); }
+  $("bg-photo-wrap").classList.toggle("hidden", !bg);
+  if (bg) { $("bg-photo").style.backgroundImage = `url("${String(bg).replace(/"/g, "%22")}")`; }
   if (catTrans) { try { state.catTrans = typeof catTrans === "string" ? JSON.parse(catTrans) : catTrans; } catch (e) { state.catTrans = {}; } }
   const enabled = Array.isArray(langs) ? langs : (langs ? String(langs).split(",").map(s => s.trim()).filter(Boolean) : []);
   const sel = $("language-select");
@@ -264,13 +266,15 @@ async function loadAll() {
   }
 }
 function showLoadError() {
+  $("bg-photo-wrap").classList.add("hidden");
+  $("menu-container").classList.remove("loading");
   $("restaurant-title").textContent = state.name || "Меню";
   $("menu-container").innerHTML = `<div class="state"><p>${esc(t("loadFail"))}</p><button type="button" class="btn-soft" id="retry-btn">${esc(t("retry"))}</button></div>`;
   $("retry-btn").addEventListener("click", loadAll);
 }
 
 /* ---------- Рендер ---------- */
-function renderAll() { renderCategoryButtons(); renderMenu(); renderCartBadge(); }
+function renderAll() { $("menu-container").classList.remove("loading"); renderCategoryButtons(); renderMenu(); renderCartBadge(); }
 
 function renderCategoryButtons() {
   const nav = $("categories-nav");

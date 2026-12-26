@@ -194,4 +194,57 @@ public class OrderingTests : SiteTest
         await Expect(Page.Locator("#reservation-error")).ToHaveTextAsync("Моля, попълни име, телефон, дата и час.");
         Assert.That(Db.WritesTo("reservations"), Is.Empty);
     }
+
+    [TestCase("#reservation-party-size", "0", "Броят хора трябва да е цяло число от 1 до 50.", TestName = "Reservation_ZeroGuests_IsNotSent")]
+    [TestCase("#reservation-party-size", "51", "Броят хора трябва да е цяло число от 1 до 50.", TestName = "Reservation_FiftyOneGuests_IsNotSent")]
+    [TestCase("#reservation-party-size", "60", "Броят хора трябва да е цяло число от 1 до 50.", TestName = "Reservation_SixtyGuests_IsNotSent")]
+    [TestCase("#reservation-phone", "abc", "Телефонът трябва да започва с 08 и да има точно 10 цифри.", TestName = "Reservation_PhoneWithLetters_IsNotSent")]
+    [TestCase("#reservation-phone", "+359 888 111 222", "Телефонът трябва да започва с 08 и да има точно 10 цифри.", TestName = "Reservation_PhoneWithPlus_IsNotSent")]
+    [TestCase("#reservation-date", "2020-01-01", "Датата не може да е по-рано от днес.", TestName = "Reservation_PastDate_IsNotSent")]
+    public async Task Reservation_InvalidData_IsNotSent(string field, string value, string message)
+    {
+        await OpenMenuAsync();
+        await Page.Locator("#reservation-fab").ClickAsync();
+        await Page.Locator("#reservation-name").FillAsync("Петър");
+        await Page.Locator("#reservation-phone").FillAsync("0888111222");
+        await Page.Locator("#reservation-date").FillAsync("2030-05-20");
+        await Page.Locator("#reservation-time").FillAsync("19:30");
+        await Page.Locator(field).FillAsync(value);
+        await Page.Locator("#submit-reservation-btn").ClickAsync();
+        await Expect(Page.Locator(field + "-error")).ToHaveTextAsync(message);
+        await Expect(Page.Locator(field)).ToHaveValueAsync(value);
+        Assert.That(Db.WritesTo("reservations"), Is.Empty);
+    }
+
+    [TestCase("1", TestName = "Reservation_OneGuest_IsSent")]
+    [TestCase("2", TestName = "Reservation_TwoGuests_IsSent")]
+    [TestCase("4", TestName = "Reservation_FourGuests_IsSent")]
+    [TestCase("49", TestName = "Reservation_FortyNineGuests_IsSent")]
+    [TestCase("50", TestName = "Reservation_FiftyGuests_IsSent")]
+    public async Task Reservation_ValidPartySize_IsSent(string guests)
+    {
+        await SendReservationAsync("0888111222", guests);
+        await Expect(Page.Locator("#reservation-success-modal")).ToBeVisibleAsync();
+        Assert.That(Db.WritesTo("reservations").Single()![0]!["party_size"]!.ToString(), Is.EqualTo(guests));
+    }
+
+    [Test, Description("Телефон с интервали се приема и се записва без тях")]
+    public async Task Reservation_PhoneWithSpaces_IsSent()
+    {
+        await SendReservationAsync("0888 111 222", "2");
+        await Expect(Page.Locator("#reservation-success-modal")).ToBeVisibleAsync();
+        Assert.That((string?)Db.WritesTo("reservations").Single()![0]!["phone"], Is.EqualTo("0888111222"));
+    }
+
+    private async Task SendReservationAsync(string phone, string guests)
+    {
+        await OpenMenuAsync();
+        await Page.Locator("#reservation-fab").ClickAsync();
+        await Page.Locator("#reservation-name").FillAsync("Петър");
+        await Page.Locator("#reservation-phone").FillAsync(phone);
+        await Page.Locator("#reservation-date").FillAsync("2030-05-20");
+        await Page.Locator("#reservation-time").FillAsync("19:30");
+        await Page.Locator("#reservation-party-size").FillAsync(guests);
+        await Page.Locator("#submit-reservation-btn").ClickAsync();
+    }
 }
