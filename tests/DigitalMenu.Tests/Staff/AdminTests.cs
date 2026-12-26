@@ -49,6 +49,29 @@ public class AdminTests : SiteTest
         await Expect(Row("Таратор")).ToContainTextAsync("€3.5");
     }
 
+    [Test, Description("Закъснелият фокус на „Име“ не мести курсора, ако вече се пише в друго поле")]
+    public async Task NewItem_DoesNotStealFocus()
+    {
+        await OpenAdminAsync();
+        var focused = await Page.EvaluateAsync<string>("""
+            async () => {
+              document.getElementById('new-item-btn').click();
+              document.getElementById('item-price').focus();
+              await new Promise(r => setTimeout(r, 600));
+              return document.activeElement.id;
+            }
+            """);
+        Assert.That(focused, Is.EqualTo("item-price"));
+    }
+
+    [Test, Description("При отваряне на формата курсорът отива в „Име“")]
+    public async Task NewItem_FocusesName()
+    {
+        await OpenAdminAsync();
+        await Page.Locator("#new-item-btn").ClickAsync();
+        await Expect(Page.Locator("#item-name")).ToBeFocusedAsync();
+    }
+
     [TestCase("Шопска салата", TestName = "Item_CanBeEdited")]
     [TestCase("Шот \"Текила Сънрайз\"", TestName = "Item_WithQuotesInName_CanBeEdited")]
     public async Task Item_Edit(string name)

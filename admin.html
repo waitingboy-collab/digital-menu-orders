@@ -688,7 +688,11 @@ body.item-open{overflow:hidden}
   /* ---- Чекмедже за артикул ---- */
   const form = $("add-item-form");
   let savingItem = false;
-  function openItem() { document.body.classList.add("item-open"); setTimeout(() => $("item-name").focus({ preventScroll: true }), 300); }
+  function openItem() {
+    document.body.classList.add("item-open");
+    // Не местим курсора, ако вече се пише в друго поле на формата
+    setTimeout(() => { if (!form.contains(document.activeElement)) $("item-name").focus({ preventScroll: true }); }, 300);
+  }
   function closeItem() { document.body.classList.remove("item-open"); }
   function resetItemForm() {
     form.reset(); $("item-id").value = ""; $("item-image").value = "";
