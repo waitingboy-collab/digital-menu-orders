@@ -44,7 +44,9 @@ const UI = {
     resTitle: "Резервация на маса", rName: "Име", rPhone: "Телефон", rDate: "Дата", rTime: "Час",
     rParty: "Брой хора", rNotes: "Бележка (незадължително)", rSend: "Изпрати заявка за резервация",
     rFill: "Моля, попълни име, телефон, дата и час.",
-    rBadPhone: "Телефонът може да съдържа само цифри, интервали и „+“ и трябва да има поне 6 цифри.",
+    rBadPhone: "Телефонът трябва да започва с 08 и да има точно 10 цифри.",
+    rRequired: "Попълни това поле.",
+    rPastTime: "Този час вече е минал. Избери по-късен.",
     rPastDate: "Датата не може да е по-рано от днес.",
     rBadParty: "Броят хора трябва да е цяло число от 1 до 50.", rDone: "Заявката е изпратена!",
     rDoneSub: "Заведението ще потвърди резервацията ти по телефона.", today: "Днес", tomorrow: "Утре",
@@ -67,7 +69,9 @@ const UI = {
     resTitle: "Book a table", rName: "Name", rPhone: "Phone", rDate: "Date", rTime: "Time",
     rParty: "Guests", rNotes: "Note (optional)", rSend: "Send booking request",
     rFill: "Please fill in name, phone, date and time.",
-    rBadPhone: "The phone number can contain only digits, spaces and “+”, and needs at least 6 digits.",
+    rBadPhone: "The phone number must start with 08 and have exactly 10 digits.",
+    rRequired: "Please fill in this field.",
+    rPastTime: "This time has already passed. Choose a later one.",
     rPastDate: "The date can't be earlier than today.",
     rBadParty: "The number of guests must be a whole number from 1 to 50.", rDone: "Request sent!",
     rDoneSub: "The restaurant will confirm your booking by phone.", today: "Today", tomorrow: "Tomorrow",
@@ -76,43 +80,57 @@ const UI = {
   // На останалите езици са преведени само съобщенията на формата за резервация; другото е на английски
   de: {
     rFill: "Bitte gib Name, Telefon, Datum und Uhrzeit an.",
-    rBadPhone: "Die Telefonnummer darf nur Ziffern, Leerzeichen und „+“ enthalten und braucht mindestens 6 Ziffern.",
+    rBadPhone: "Die Telefonnummer muss mit 08 beginnen und genau 10 Ziffern haben.",
+    rRequired: "Bitte fülle dieses Feld aus.",
+    rPastTime: "Diese Uhrzeit ist schon vorbei. Wähle eine spätere.",
     rPastDate: "Das Datum darf nicht vor heute liegen.",
     rBadParty: "Die Personenzahl muss eine ganze Zahl von 1 bis 50 sein."
   },
   ru: {
     rFill: "Пожалуйста, укажите имя, телефон, дату и время.",
-    rBadPhone: "Телефон может содержать только цифры, пробелы и «+», минимум 6 цифр.",
+    rBadPhone: "Телефон должен начинаться с 08 и содержать ровно 10 цифр.",
+    rRequired: "Заполните это поле.",
+    rPastTime: "Это время уже прошло. Выберите более позднее.",
     rPastDate: "Дата не может быть раньше сегодняшней.",
     rBadParty: "Количество гостей должно быть целым числом от 1 до 50."
   },
   el: {
     rFill: "Συμπλήρωσε όνομα, τηλέφωνο, ημερομηνία και ώρα.",
-    rBadPhone: "Το τηλέφωνο μπορεί να περιέχει μόνο ψηφία, κενά και «+» και πρέπει να έχει τουλάχιστον 6 ψηφία.",
+    rBadPhone: "Το τηλέφωνο πρέπει να αρχίζει με 08 και να έχει ακριβώς 10 ψηφία.",
+    rRequired: "Συμπλήρωσε αυτό το πεδίο.",
+    rPastTime: "Αυτή η ώρα έχει ήδη περάσει. Διάλεξε αργότερα.",
     rPastDate: "Η ημερομηνία δεν μπορεί να είναι πριν από σήμερα.",
     rBadParty: "Ο αριθμός ατόμων πρέπει να είναι ακέραιος από 1 έως 50."
   },
   ro: {
     rFill: "Te rugăm să completezi numele, telefonul, data și ora.",
-    rBadPhone: "Telefonul poate conține doar cifre, spații și „+” și trebuie să aibă cel puțin 6 cifre.",
+    rBadPhone: "Telefonul trebuie să înceapă cu 08 și să aibă exact 10 cifre.",
+    rRequired: "Completează acest câmp.",
+    rPastTime: "Această oră a trecut deja. Alege una mai târzie.",
     rPastDate: "Data nu poate fi înainte de azi.",
     rBadParty: "Numărul de persoane trebuie să fie un număr întreg de la 1 la 50."
   },
   tr: {
     rFill: "Lütfen ad, telefon, tarih ve saati doldurun.",
-    rBadPhone: "Telefon yalnızca rakam, boşluk ve “+” içerebilir ve en az 6 rakam olmalıdır.",
+    rBadPhone: "Telefon 08 ile başlamalı ve tam 10 rakam olmalıdır.",
+    rRequired: "Lütfen bu alanı doldurun.",
+    rPastTime: "Bu saat geçti. Daha geç bir saat seçin.",
     rPastDate: "Tarih bugünden önce olamaz.",
     rBadParty: "Kişi sayısı 1 ile 50 arasında bir tam sayı olmalıdır."
   },
   fr: {
     rFill: "Merci d'indiquer le nom, le téléphone, la date et l'heure.",
-    rBadPhone: "Le téléphone ne peut contenir que des chiffres, des espaces et « + », avec au moins 6 chiffres.",
+    rBadPhone: "Le téléphone doit commencer par 08 et comporter exactement 10 chiffres.",
+    rRequired: "Merci de remplir ce champ.",
+    rPastTime: "Cette heure est déjà passée. Choisissez-en une plus tardive.",
     rPastDate: "La date ne peut pas être antérieure à aujourd'hui.",
     rBadParty: "Le nombre de personnes doit être un nombre entier de 1 à 50."
   },
   it: {
     rFill: "Inserisci nome, telefono, data e ora.",
-    rBadPhone: "Il telefono può contenere solo cifre, spazi e «+» e deve avere almeno 6 cifre.",
+    rBadPhone: "Il telefono deve iniziare con 08 e avere esattamente 10 cifre.",
+    rRequired: "Compila questo campo.",
+    rPastTime: "Quest'ora è già passata. Scegline una successiva.",
     rPastDate: "La data non può essere precedente a oggi.",
     rBadParty: "Il numero di persone deve essere un numero intero da 1 a 50."
   }
@@ -132,7 +150,20 @@ function applyI18n() {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = n => (Number(n) || 0).toFixed(2) + " €";
-const localISO = (d = new Date()) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+/* Датата и часът в заведението, независимо от часовата зона на телефона */
+function sofiaNow() {
+  const p = {};
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Sofia", hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+  }).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+const sofiaDay = (plus = 0) => {
+  const d = new Date(sofiaNow().date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + plus);
+  return d.toISOString().slice(0, 10);
+};
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ICON_PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_MINUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
@@ -496,29 +527,76 @@ function updateModalQty() {
 }
 
 /* ---------- Резервации ---------- */
-/* Връща ключа на съобщението за първата грешка или null, ако всичко е наред */
-function reservationError({ name, phone, date, time, party }) {
-  if (!name || !phone || !date || !time) return "rFill";
-  if (!/^[0-9 +]+$/.test(phone) || phone.replace(/[^0-9]/g, "").length < 6) return "rBadPhone";
-  if (date < localISO()) return "rPastDate";
-  if (!/^[0-9]+$/.test(party) || Number(party) < 1 || Number(party) > 50) return "rBadParty";
-  return null;
+const RES_FIELDS = {
+  name: "reservation-name", phone: "reservation-phone", date: "reservation-date",
+  time: "reservation-time", party: "reservation-party-size"
+};
+/* Грешките по полета: { поле: ключ на съобщението }. Същите проверки са и в базата:
+   supabase/migrations/001_proverki_rezervatsii.sql — променяй ги заедно. */
+function reservationErrors({ name, phone, date, time, party }) {
+  const now = sofiaNow(), errors = {};
+  if (!name) errors.name = "rRequired";
+  if (!phone) errors.phone = "rRequired";
+  else if (!/^08[0-9]{8}$/.test(phone)) errors.phone = "rBadPhone";
+  if (!date) errors.date = "rRequired";
+  else if (date < now.date) errors.date = "rPastDate";
+  if (!time) errors.time = "rRequired";
+  else if (date === now.date && time < now.time) errors.time = "rPastTime";
+  if (!/^[0-9]+$/.test(party) || Number(party) < 1 || Number(party) > 50) errors.party = "rBadParty";
+  return errors;
+}
+/* data-i18n: съобщението се превежда, ако гостът смени езика */
+function setFieldError(field, key) {
+  const input = $(RES_FIELDS[field]), msg = $(RES_FIELDS[field] + "-error");
+  msg.classList.toggle("hidden", !key);
+  msg.textContent = key ? t(key) : "";
+  if (key) {
+    msg.dataset.i18n = key;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", msg.id);
+  } else {
+    delete msg.dataset.i18n;
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
+function setFormError(text) {
+  $("reservation-error").textContent = text;
+  $("reservation-error").classList.toggle("hidden", !text);
+}
+function clearFieldError(field) {
+  setFieldError(field, null);
+  if (field === "date") setFieldError("time", null); // дали часът е минал, зависи от датата
+  setFormError("");
+}
+function showReservationErrors(errors) {
+  Object.keys(RES_FIELDS).forEach(f => setFieldError(f, errors[f]));
+  setFormError(Object.values(errors).includes("rRequired") ? t("rFill") : "");
+  const first = Object.keys(RES_FIELDS).find(f => errors[f]);
+  if (first) $(RES_FIELDS[first]).focus();
+  return !!first;
+}
+/* Отказ от базата: тя праща hint „поле:ключ“, напр. „time:rPastTime“ */
+function serverReservationErrors(error) {
+  const [field, key] = String(error.hint || "").split(":");
+  return Object.hasOwn(RES_FIELDS, field) && Object.hasOwn(UI.bg, key || "") ? { [field]: key } : {};
 }
 async function submitReservation() {
-  const err = $("reservation-error"), btn = $("submit-reservation-btn");
-  err.classList.add("hidden");
-  const name = $("reservation-name").value.trim(), phone = $("reservation-phone").value.trim();
+  const btn = $("submit-reservation-btn");
+  const name = $("reservation-name").value.trim(), phone = $("reservation-phone").value.replace(/\s+/g, "");
   const date = $("reservation-date").value, time = $("reservation-time").value;
   const party = $("reservation-party-size").value.trim();
   const notes = $("reservation-notes").value.trim() || null;
-  const problem = reservationError({ name, phone, date, time, party });
-  if (problem) { err.textContent = t(problem); err.classList.remove("hidden"); return; }
+  if (showReservationErrors(reservationErrors({ name, phone, date, time, party }))) return;
   btn.disabled = true; btn.textContent = t("sending");
   let error = null;
   if (state.demo) await new Promise(r => setTimeout(r, 700));
   else ({ error } = await sb.from("reservations").insert([{ customer_name: name, phone, reservation_date: date, reservation_time: time, party_size: Number(party), notes, status: "pending" }]));
   btn.disabled = false; btn.textContent = t("rSend");
-  if (error) { err.textContent = t("sendErr") + error.message; err.classList.remove("hidden"); return; }
+  if (error) {
+    if (!showReservationErrors(serverReservationErrors(error))) setFormError(t("sendErr") + error.message);
+    return;
+  }
   ["reservation-name", "reservation-phone", "reservation-date", "reservation-time", "reservation-notes"].forEach(i => $(i).value = "");
   $("reservation-party-size").value = "2";
   syncDateChips();
@@ -528,8 +606,7 @@ async function submitReservation() {
 function syncDateChips() {
   const v = $("reservation-date").value;
   document.querySelectorAll("#date-quick [data-day]").forEach(b => {
-    const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.day));
-    b.setAttribute("aria-pressed", v === localISO(d));
+    b.setAttribute("aria-pressed", v === sofiaDay(Number(b.dataset.day)));
   });
 }
 
@@ -652,7 +729,7 @@ function bindEvents() {
 
   // Резервации
   $("reservation-fab").addEventListener("click", () => {
-    $("reservation-date").min = localISO();
+    $("reservation-date").min = sofiaDay();
     openSheet("reservation-modal");
   });
   $("reservation-modal-close").addEventListener("click", () => closeSheet("reservation-modal"));
@@ -660,14 +737,16 @@ function bindEvents() {
   $("reservation-success-close").addEventListener("click", () => closeSheet("reservation-success-modal"));
   $("date-quick").addEventListener("click", e => {
     const b = e.target.closest("[data-day]"); if (!b) return;
-    const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.day));
-    $("reservation-date").value = localISO(d); syncDateChips();
+    $("reservation-date").value = sofiaDay(Number(b.dataset.day)); syncDateChips();
+    clearFieldError("date");
   });
   $("reservation-date").addEventListener("change", syncDateChips);
+  Object.keys(RES_FIELDS).forEach(f => $(RES_FIELDS[f]).addEventListener("input", () => clearFieldError(f)));
   document.querySelector(".party").addEventListener("click", e => {
     const b = e.target.closest("[data-party]"); if (!b) return;
     const inp = $("reservation-party-size");
     inp.value = Math.max(1, Math.min(50, (parseInt(inp.value, 10) || 1) + Number(b.dataset.party)));
+    clearFieldError("party");
   });
 
   // Затваряне с клик извън листа и с Esc

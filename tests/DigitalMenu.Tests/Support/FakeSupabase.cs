@@ -31,6 +31,9 @@ public sealed class FakeSupabase
     /// <summary>Таблица, при чийто запис сървърът връща грешка (за негативни тестове).</summary>
     public string? FailWritesTo { get; set; }
 
+    /// <summary>Отговорът при <see cref="FailWritesTo"/>, когато базата отказва записа (напр. от тригер), вместо обща грешка 500.</summary>
+    public JsonObject? Rejection { get; set; }
+
     public JsonArray Table(string name) => _tables.TryGetValue(name, out var t) ? t : _tables[name] = [];
 
     public IEnumerable<JsonNode?> WritesTo(string table, string method = "POST") =>
@@ -117,6 +120,7 @@ public sealed class FakeSupabase
         if (request.Method == "GET") return (200, Result(matching, wantsSingle));
 
         Writes.Enqueue((request.Method, table, body?.DeepClone()));
+        if (FailWritesTo == table && Rejection is not null) return (400, Rejection.DeepClone());
         if (FailWritesTo == table) return (500, new JsonObject { ["message"] = "Сървърът не отговаря" });
 
         switch (request.Method)
