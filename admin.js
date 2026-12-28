@@ -938,12 +938,24 @@ async function saveLanguageSettings() {
 }
 
 // Вика собствената /api/translate serverless функция (DeepL зад нея, ключът е скрит там)
+// Функцията приема само влязъл администратор и най-много TRANSLATE_BATCH текста наведнъж (MAX_TEXTS в api/translate.js)
+const TRANSLATE_BATCH = 50;
 async function translateTexts(texts, targetLang) {
+    const translations = [];
+    for (let i = 0; i < texts.length; i += TRANSLATE_BATCH) {
+        translations.push(...await translateBatch(texts.slice(i, i + TRANSLATE_BATCH), targetLang));
+    }
+    return translations;
+}
+async function translateBatch(texts, targetLang) {
+    const { data: { session } } = await supabaseClient.auth.getSession(); // подновява изтекъл токен
+    if (!session) throw new Error(t("errAdminOnly"));
     const response = await fetch("/api/translate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${session.access_token}` },
         body: JSON.stringify({ texts, targetLang }),
     });
+    if (response.status === 401 || response.status === 403) throw new Error(t("errAdminOnly"));
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || t("errTranslate"));
     return data.translations;

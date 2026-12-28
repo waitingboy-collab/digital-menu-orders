@@ -12,6 +12,8 @@ public class OrderingTests : SiteTest
     private ILocator TableInput => Page.Locator("#table-number-input");
     private ILocator Send => Page.Locator("#submit-order-btn");
     private ILocator OrderError => Page.Locator("#order-error");
+    private ILocator TableError => Page.Locator("#table-number-error");
+    private const string BadTable = "Номерът на маса трябва да е цяло число от 1 до 999.";
 
     private async Task AddAsync(string dish) => await Dish(dish).GetByRole(AriaRole.Button).ClickAsync();
 
@@ -127,8 +129,114 @@ public class OrderingTests : SiteTest
         await CartButton.ClickAsync();
         await TableInput.FillAsync(table);
         await Send.ClickAsync();
-        await Expect(OrderError).ToHaveTextAsync("Моля, въведи номер на маса.");
+        await Expect(TableError).ToHaveTextAsync("Моля, въведи номер на маса.");
+        await Expect(OrderError).ToBeHiddenAsync();
         Assert.That(Db.WritesTo("orders"), Is.Empty);
+    }
+
+    [Test, Description("Номер извън 1–999: съобщение до полето, въведеното и количката остават, нищо не се изпраща")]
+    public async Task Order_BadTableNumber_ShowsErrorAndKeepsCart()
+    {
+        await OpenMenuAsync();
+        await AddAsync("Айрян");
+        await CartButton.ClickAsync();
+        foreach (var table in new[] { "0", "-1", "1000", "007", "2.5", "1e2", "абв", "7а" })
+        {
+            await TableInput.FillAsync(table);
+            await Expect(TableError, $"преди „{table}“").ToBeHiddenAsync(); // поправката маха старата грешка
+            await Send.ClickAsync();
+            await Expect(TableError, $"„{table}“").ToHaveTextAsync(BadTable);
+            await Expect(TableInput).ToHaveAttributeAsync("aria-invalid", "true");
+            await Expect(TableInput).ToBeFocusedAsync();
+            await Expect(TableInput).ToHaveValueAsync(table);
+            await Expect(Cart.Locator(".cl-name")).ToHaveTextAsync("Айрян");
+            Assert.That(Db.WritesTo("orders"), Is.Empty, table);
+        }
+
+        // След поправка същата поръчка се изпраща
+        await TableInput.FillAsync("8");
+        await Expect(TableError).ToBeHiddenAsync();
+        await Expect(TableInput).Not.ToHaveAttributeAsync("aria-invalid", "true");
+        await Send.ClickAsync();
+        await Expect(Page.Locator("#order-success-modal")).ToBeVisibleAsync();
+        Assert.That((string?)Db.WritesTo("orders").Single()![0]!["table_number"], Is.EqualTo("8"));
+    }
+
+    [TestCase("1", "1")]
+    [TestCase("999", "999")]
+    [TestCase(" 42 ", "42")]
+    public async Task Order_TableFrom1To999_IsSent(string typed, string sent)
+    {
+        await OpenMenuAsync();
+        await AddAsync("Айрян");
+        await CartButton.ClickAsync();
+        await TableInput.FillAsync(typed);
+        await Send.ClickAsync();
+        await Expect(Page.Locator("#order-success-modal")).ToBeVisibleAsync();
+        Assert.That((string?)Db.WritesTo("orders").Single()![0]!["table_number"], Is.EqualTo(sent));
+    }
+
+    [Test, Description("Двете съобщения за маса са на избрания език и се сменят заедно с него")]
+    public async Task TableErrors_AreTranslated()
+    {
+        (string Lang, string Empty, string Bad)[] messages =
+        [
+            ("en", "Please enter your table number", "from 1 to 999"),
+            ("de", "Tischnummer ein", "von 1 bis 999"),
+            ("ru", "укажите номер стола", "от 1 до 999"),
+            ("el", "Συμπλήρωσε τον αριθμό", "από 1 έως 999"),
+            ("ro", "introduci numărul mesei", "de la 1 la 999"),
+            ("tr", "masa numarasını girin", "1 ile 999 arasında"),
+            ("fr", "indiquer le numéro de table", "de 1 à 999"),
+            ("it", "Inserisci il numero del tavolo", "da 1 a 999"),
+        ];
+        // Прозорецът с поръчката покрива избора на език, затова езикът се сменя с програмно събитие
+        async Task CheckAsync(Func<(string Lang, string Empty, string Bad), string> expected)
+        {
+            foreach (var m in messages)
+            {
+                await Page.Locator("#language-select").SelectOptionAsync(m.Lang, new() { Force = true });
+                await Expect(TableError, m.Lang).ToContainTextAsync(expected(m));
+            }
+        }
+
+        await OpenMenuAsync();
+        await AddAsync("Айрян");
+        await CartButton.ClickAsync();
+        await Send.ClickAsync();
+        await CheckAsync(m => m.Empty);
+        await TableInput.FillAsync("1000");
+        await Send.ClickAsync();
+        await CheckAsync(m => m.Bad);
+        Assert.That(Db.WritesTo("orders"), Is.Empty);
+    }
+
+    [Test, Description("Грешен номер в QR кода: полето се показва и остава, докато гостът го поправи")]
+    public async Task BadTableFromQrCode_CanBeCorrected()
+    {
+        await OpenMenuAsync("?table=1000");
+        await AddAsync("Айрян");
+        await CartButton.ClickAsync();
+        await Send.ClickAsync();
+        await Expect(TableError).ToHaveTextAsync(BadTable);
+        await Cart.GetByRole(AriaRole.Button, new() { Name = "+1" }).ClickAsync();
+        await Expect(TableError).ToBeVisibleAsync();
+        await TableInput.FillAsync("10");
+        await Send.ClickAsync();
+        await Expect(Page.Locator("#order-success-modal")).ToBeVisibleAsync();
+        Assert.That((string?)Db.WritesTo("orders").Single()![0]!["table_number"], Is.EqualTo("10"));
+    }
+
+    [Test, Description("Базата намалява наличността, а менюто веднага показва новата (без decrement_menu_stock от сайта)")]
+    public async Task Order_ReducesStockOnce_AndMenuShowsIt()
+    {
+        await OpenMenuAsync("?table=5"); // лимонадата е 3 броя
+        await AddAsync("Домашна лимонада");
+        await CartButton.ClickAsync();
+        await Send.ClickAsync();
+        await Expect(Page.Locator("#order-success-modal")).ToBeVisibleAsync();
+        await Expect(Dish("Домашна лимонада").Locator(".low")).ToContainTextAsync("2");
+        Assert.That((int)Db.Table("menu_items").Single(i => (string?)i!["name"] == "Домашна лимонада")!["quantity"]!, Is.EqualTo(2));
     }
 
     [Test, Description("Полето за маса приема най-много 6 знака")]

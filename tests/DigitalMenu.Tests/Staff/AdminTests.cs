@@ -203,21 +203,50 @@ public class AdminTests : SiteTest
     public async Task TranslateMenu_IsVisibleToGuests()
     {
         Db.Table("restaurant_settings").Single(s => (string?)s!["key"] == "enabled_languages")!["value"] = "en";
-        await Context.RouteAsync(Site + "api/translate", async route =>
-        {
-            var texts = JsonNode.Parse(route.Request.PostData!)!["texts"]!.AsArray();
-            var translated = new JsonArray(texts.Select(x => (JsonNode)$"EN:{x}").ToArray());
-            await route.FulfillAsync(new() { ContentType = "application/json", Body = new JsonObject { ["translations"] = translated }.ToJsonString() });
-        });
+        var api = await TranslateApi.StartAsync(Context, Site);
+
+        await OpenAdminAsync("languages");
+        await Expect(Page.Locator(".language-checkbox[value=en]")).ToBeCheckedAsync();
+        await Page.Locator("#translate-menu-btn").ClickAsync();
+        await Expect(Page.Locator("#translate-status")).ToContainTextAsync("Готово!");
+        Assert.That(api.Sent, Has.Count.EqualTo(3), "имена, описания и категории");
+
+        await OpenMenuAsync();
+        await Page.Locator("#language-select").SelectOptionAsync("en");
+        await Expect(Dish("EN:Айрян")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#categories-nav")).ToContainTextAsync("EN:Салати");
+    }
+
+    [Test, Description("Меню с повече от 50 артикула се превежда на части")]
+    public async Task TranslateMenu_BigMenu_IsSentInParts()
+    {
+        Db.Table("restaurant_settings").Single(s => (string?)s!["key"] == "enabled_languages")!["value"] = "en";
+        for (var i = 0; i < 60; i++)
+            Db.Table("menu_items").Add(new JsonObject { ["id"] = 500 + i, ["name"] = $"Ястие {i}", ["category"] = "Салати", ["price"] = 1, ["description"] = "", ["is_available"] = true });
+        var api = await TranslateApi.StartAsync(Context, Site);
 
         await OpenAdminAsync("languages");
         await Expect(Page.Locator(".language-checkbox[value=en]")).ToBeCheckedAsync();
         await Page.Locator("#translate-menu-btn").ClickAsync();
         await Expect(Page.Locator("#translate-status")).ToContainTextAsync("Готово!");
 
-        await OpenMenuAsync();
-        await Page.Locator("#language-select").SelectOptionAsync("en");
-        await Expect(Dish("EN:Айрян")).ToBeVisibleAsync();
-        await Expect(Page.Locator("#categories-nav")).ToContainTextAsync("EN:Салати");
+        Assert.That(api.Sent.Select(s => s["text"]!.AsArray().Count), Is.EqualTo(new[] { 50, 16, 50, 16, 2 }));
+        Assert.That((string?)Db.Table("menu_items").Last()!["translations"]!["en"]!["name"], Is.EqualTo("EN:Ястие 59"));
+    }
+
+    [Test, Description("Влязъл потребител, който не е администратор, не може да превежда")]
+    public async Task TranslateMenu_NotAdmin_ShowsError()
+    {
+        Db.Table("restaurant_settings").Single(s => (string?)s!["key"] == "enabled_languages")!["value"] = "en";
+        Db.IsAdmin = false;
+        var api = await TranslateApi.StartAsync(Context, Site);
+
+        await OpenAdminAsync("languages");
+        await Expect(Page.Locator(".language-checkbox[value=en]")).ToBeCheckedAsync();
+        await Page.Locator("#translate-menu-btn").ClickAsync();
+        await Expect(Page.Locator("#translate-error")).ToContainTextAsync("Само влязъл администратор може да превежда.");
+        await Expect(Page.Locator("#translate-menu-btn")).ToBeEnabledAsync();
+        Assert.That(api.Sent, Is.Empty);
+        Assert.That(Db.WritesTo("menu_items", "PATCH"), Is.Empty);
     }
 }

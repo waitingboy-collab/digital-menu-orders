@@ -3,7 +3,7 @@
    Дигитално меню — клиентска част (редизайн)
    Съвместимо със съществуващата Supabase схема:
    menu_items, orders, reservations, restaurant_settings,
-   rpc: get_top_selling_items, decrement_menu_stock
+   rpc: get_top_selling_items
    QR на маса: ?table=7  |  Демо без база: ?demo=1
    ========================================================= */
 const SUPABASE_URL = "https://rhqirgmxfaeqsihuvqym.supabase.co";
@@ -38,6 +38,7 @@ const UI = {
     unit1: "артикул", unitN: "артикула", yourOrder: "Поръчката ти", total: "Общо",
     perItem: "/ бр.", tableLabel: "Номер на маса", send: "Изпрати поръчката", sending: "Изпращане…",
     cartEmpty: "Количката е празна.", needTable: "Моля, въведи номер на маса.",
+    badTable: "Номерът на маса трябва да е цяло число от 1 до 999.",
     accepted: "Поръчката е приета!", acceptedSub: "Персоналът вече я вижда и ще я подготви.",
     done: "Готово", loadFail: "Менюто не се зареди. Провери интернет връзката и опитай пак.",
     retry: "Опитай пак", sendErr: "Поръчката не беше изпратена: ", noTable: "Без маса",
@@ -63,6 +64,7 @@ const UI = {
     unit1: "item", unitN: "items", yourOrder: "Your order", total: "Total",
     perItem: "each", tableLabel: "Table number", send: "Send order", sending: "Sending…",
     cartEmpty: "Your order is empty.", needTable: "Please enter your table number.",
+    badTable: "The table number must be a whole number from 1 to 999.",
     accepted: "Order received!", acceptedSub: "The staff can see it and will prepare it now.",
     done: "Done", loadFail: "The menu didn't load. Check your connection and try again.",
     retry: "Try again", sendErr: "The order wasn't sent: ", noTable: "No table",
@@ -79,6 +81,8 @@ const UI = {
   },
   // На останалите езици са преведени само съобщенията на формата за резервация; другото е на английски
   de: {
+    needTable: "Bitte gib deine Tischnummer ein.",
+    badTable: "Die Tischnummer muss eine ganze Zahl von 1 bis 999 sein.",
     rFill: "Bitte gib Name, Telefon, Datum und Uhrzeit an.",
     rBadPhone: "Die Telefonnummer muss mit 08 beginnen und genau 10 Ziffern haben.",
     rRequired: "Bitte fülle dieses Feld aus.",
@@ -87,6 +91,8 @@ const UI = {
     rBadParty: "Die Personenzahl muss eine ganze Zahl von 1 bis 50 sein."
   },
   ru: {
+    needTable: "Пожалуйста, укажите номер стола.",
+    badTable: "Номер стола должен быть целым числом от 1 до 999.",
     rFill: "Пожалуйста, укажите имя, телефон, дату и время.",
     rBadPhone: "Телефон должен начинаться с 08 и содержать ровно 10 цифр.",
     rRequired: "Заполните это поле.",
@@ -95,6 +101,8 @@ const UI = {
     rBadParty: "Количество гостей должно быть целым числом от 1 до 50."
   },
   el: {
+    needTable: "Συμπλήρωσε τον αριθμό τραπεζιού.",
+    badTable: "Ο αριθμός τραπεζιού πρέπει να είναι ακέραιος από 1 έως 999.",
     rFill: "Συμπλήρωσε όνομα, τηλέφωνο, ημερομηνία και ώρα.",
     rBadPhone: "Το τηλέφωνο πρέπει να αρχίζει με 08 και να έχει ακριβώς 10 ψηφία.",
     rRequired: "Συμπλήρωσε αυτό το πεδίο.",
@@ -103,6 +111,8 @@ const UI = {
     rBadParty: "Ο αριθμός ατόμων πρέπει να είναι ακέραιος από 1 έως 50."
   },
   ro: {
+    needTable: "Te rugăm să introduci numărul mesei.",
+    badTable: "Numărul mesei trebuie să fie un număr întreg de la 1 la 999.",
     rFill: "Te rugăm să completezi numele, telefonul, data și ora.",
     rBadPhone: "Telefonul trebuie să înceapă cu 08 și să aibă exact 10 cifre.",
     rRequired: "Completează acest câmp.",
@@ -111,6 +121,8 @@ const UI = {
     rBadParty: "Numărul de persoane trebuie să fie un număr întreg de la 1 la 50."
   },
   tr: {
+    needTable: "Lütfen masa numarasını girin.",
+    badTable: "Masa numarası 1 ile 999 arasında bir tam sayı olmalıdır.",
     rFill: "Lütfen ad, telefon, tarih ve saati doldurun.",
     rBadPhone: "Telefon 08 ile başlamalı ve tam 10 rakam olmalıdır.",
     rRequired: "Lütfen bu alanı doldurun.",
@@ -119,6 +131,8 @@ const UI = {
     rBadParty: "Kişi sayısı 1 ile 50 arasında bir tam sayı olmalıdır."
   },
   fr: {
+    needTable: "Merci d'indiquer le numéro de table.",
+    badTable: "Le numéro de table doit être un nombre entier de 1 à 999.",
     rFill: "Merci d'indiquer le nom, le téléphone, la date et l'heure.",
     rBadPhone: "Le téléphone doit commencer par 08 et comporter exactement 10 chiffres.",
     rRequired: "Merci de remplir ce champ.",
@@ -127,6 +141,8 @@ const UI = {
     rBadParty: "Le nombre de personnes doit être un nombre entier de 1 à 50."
   },
   it: {
+    needTable: "Inserisci il numero del tavolo.",
+    badTable: "Il numero del tavolo deve essere un numero intero da 1 a 999.",
     rFill: "Inserisci nome, telefono, data e ora.",
     rBadPhone: "Il telefono deve iniziare con 08 e avere esattamente 10 cifre.",
     rRequired: "Compila questo campo.",
@@ -439,7 +455,7 @@ function renderCartModal() {
   const entries = Object.entries(state.cart);
   $("cart-meta-table").textContent = state.table ? `${t("table")} ${state.table}` : t("noTable");
   $("cart-meta-time").textContent = new Date().toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit" });
-  $("table-field").classList.toggle("hidden", !!params.get("table") && !!state.table);
+  $("table-field").classList.toggle("hidden", !!params.get("table") && !tableError(state.table));
   if (!entries.length) {
     list.innerHTML = `<p class="empty-cart">${esc(t("cartEmpty"))}</p>`;
   } else {
@@ -456,15 +472,34 @@ function renderCartModal() {
   $("cart-total").textContent = money(cartTotal());
 }
 /* ---------- Изпращане на поръчка ---------- */
+/* Същата проверка е и в базата: supabase/migrations/002_proverki_porachki.sql — променяй ги заедно. */
+const tableError = table => !table ? "needTable" : /^[1-9][0-9]{0,2}$/.test(table) ? null : "badTable";
+/* data-i18n: съобщението се превежда, ако гостът смени езика */
+function setTableError(key) {
+  const input = $("table-number-input"), msg = $("table-number-error");
+  msg.classList.toggle("hidden", !key);
+  msg.textContent = key ? t(key) : "";
+  if (key) {
+    msg.dataset.i18n = key;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", msg.id);
+  } else {
+    delete msg.dataset.i18n;
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
 let sending = false;
 async function submitOrder() {
   if (sending) return;
   const input = $("table-number-input"), err = $("order-error"), btn = $("submit-order-btn");
   const tableNumber = (input.value || state.table || "").trim();
   err.classList.add("hidden");
+  setTableError(null);
   const fail = msg => { err.textContent = msg; err.classList.remove("hidden"); };
   if (!cartCount()) return fail(t("cartEmpty"));
-  if (!tableNumber) { $("table-field").classList.remove("hidden"); input.focus(); return fail(t("needTable")); }
+  const badTable = tableError(tableNumber);
+  if (badTable) { $("table-field").classList.remove("hidden"); setTableError(badTable); input.focus(); return; }
 
   const orderItems = Object.values(state.cart).map(e => ({ id: e.item.id, name: e.item.name, price: parseFloat(e.item.price), qty: e.qty }));
   const total = cartTotal();
@@ -489,11 +524,8 @@ async function submitOrder() {
     `<div class="r"><strong>${esc(t("total"))}</strong><b>${money(total)}</b></div>`;
   openSheet("order-success-modal");
 
-  if (!state.demo) {
-    Promise.all(orderItems.map(o => sb.rpc("decrement_menu_stock", { item_id: o.id, qty: o.qty })
-      .then(({ error: e }) => { if (e) console.error("Наличност:", e.message); })))
-      .then(refreshMenuItems);
-  }
+  // Наличността вече е намалена в базата (тригерът apply_menu_stock) — тук само се показва новата
+  if (!state.demo) refreshMenuItems();
 }
 
 /* ---------- Детайли на артикул ---------- */
@@ -717,7 +749,7 @@ function bindEvents() {
   });
   $("cart-modal-close").addEventListener("click", () => closeSheet("cart-modal"));
   $("submit-order-btn").addEventListener("click", submitOrder);
-  $("table-number-input").addEventListener("input", e => { state.table = e.target.value.trim(); });
+  $("table-number-input").addEventListener("input", e => { state.table = e.target.value.trim(); setTableError(null); });
   $("order-success-close").addEventListener("click", () => closeSheet("order-success-modal"));
 
   // Артикул

@@ -356,6 +356,7 @@ body.has-bar .tilt-ask{bottom:calc(96px + env(safe-area-inset-bottom))}
       <div class="field" id="table-field">
         <label for="table-number-input" data-i18n="tableLabel">Номер на маса</label>
         <input type="text" inputmode="numeric" id="table-number-input" maxlength="6" placeholder="напр. 7" autocomplete="off">
+        <p id="table-number-error" class="err field-err hidden" role="alert"></p>
       </div>
       <p id="order-error" class="err hidden" role="alert"></p>
       <button id="submit-order-btn" class="btn-main" type="button" data-i18n="send">Изпрати поръчката</button>
