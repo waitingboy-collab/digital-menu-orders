@@ -12,7 +12,7 @@ public class GuestLanguageTests : SiteTest
         await OpenMenuAsync();
         await Page.Locator("#language-select").SelectOptionAsync(lang);
         await Expect(Page.Locator("html")).ToHaveAttributeAsync("lang", lang);
-        await Expect(Page.Locator("#categories-nav button")).ToHaveTextAsync([$"Salads-{lang}", $"Drinks-{lang}"]);
+        await Expect(Page.Locator("#categories-nav button")).ToHaveTextAsync([$"Drinks-{lang}", $"Salads-{lang}"]);
         await Expect(Dish($"Dish1-{lang}")).ToContainTextAsync($"About1-{lang}");
     }
 

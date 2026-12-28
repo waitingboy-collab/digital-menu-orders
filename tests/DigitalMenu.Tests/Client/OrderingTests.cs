@@ -22,8 +22,18 @@ public class OrderingTests : SiteTest
     {
         await OpenMenuAsync();
         await Expect(Page.Locator("#restaurant-title")).ToHaveTextAsync("Тестово бистро");
-        await Expect(Page.Locator("#categories-nav button")).ToHaveTextAsync(["Салати", "Напитки"]);
+        await Expect(Page.Locator("#categories-nav button")).ToHaveTextAsync(["Напитки", "Салати"]);
         await Expect(Dish("Шопска салата").Locator(".price")).ToHaveTextAsync("4.80 €");
+    }
+
+    [Test, Description("Категориите са в реда на заведението, новите и артикулите без категория са накрая, а артикулите са по номер")]
+    public async Task Menu_IsSortedByCategoryAndId()
+    {
+        Db.Table("menu_items").Clear();
+        foreach (var dish in TestData.ShuffledMenu()) Db.Table("menu_items").Add(dish!.DeepClone());
+        await OpenMenuAsync();
+        await Expect(Page.Locator("#categories-nav button")).ToHaveTextAsync([.. TestData.CategoryOrder, "Десерти", "Супи", "Други"]);
+        await Expect(Page.Locator("article.dish h3")).ToHaveTextAsync(TestData.SortedMenuNames());
     }
 
     [Test, Description("Скритите и свършилите ястия не се показват на гостите")]
@@ -41,7 +51,7 @@ public class OrderingTests : SiteTest
     {
         await OpenMenuAsync();
         if (lang != "bg") await Page.Locator("#language-select").SelectOptionAsync(lang);
-        await Expect(Page.Locator(".sec-head .cnt")).ToHaveTextAsync([salads, drinks]);
+        await Expect(Page.Locator(".sec-head .cnt")).ToHaveTextAsync([drinks, salads]);
     }
 
     [Test, Description("Клик върху ястие отваря детайлите му")]

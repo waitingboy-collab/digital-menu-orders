@@ -5,13 +5,26 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const STORAGE_BUCKET = "menu-images";
 
+// Редът на категориите в менюто; същият списък е и в app.js
+const CATEGORY_ORDER = ["Коктейли", "Студени напитки", "Напитки", "Топли напитки", "Бира", "Алкохол", "Шотове", "Храна", "Салати"];
+
+// Подрежда артикулите по категория, както ги вижда гостът: новите категории са след познатите, а без категория — най-накрая.
+// Вътре в категорията редът остава същият (по id).
+function sortByCategory(items) {
+    const categoryOf = item => (item.category || "").trim();
+    const added = [...new Set(items.map(categoryOf))].filter(c => c && !CATEGORY_ORDER.includes(c));
+    const order = [...CATEGORY_ORDER, ...added, ""];
+    return [...items].sort((a, b) => order.indexOf(categoryOf(a)) - order.indexOf(categoryOf(b)));
+}
+
 // Функция за извличане и показване на артикулите
 async function fetchAndRender() {
-    const { data, error } = await supabaseClient.from("menu_items").select("*");
+    const { data: items, error } = await supabaseClient.from("menu_items").select("*").order("id");
     if (error) {
         console.error("Грешка при зареждане:", error.message);
         return;
     }
+    const data = sortByCategory(items);
 
     const tbody = document.getElementById("admin-items-table");
     const cardsContainer = document.getElementById("admin-items-cards");

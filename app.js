@@ -195,11 +195,18 @@ function getCategoryLabel(cat) {
   if (state.lang !== "bg" && state.catTrans[cat] && state.catTrans[cat][state.lang]) return state.catTrans[cat][state.lang];
   return cat;
 }
+// Редът на категориите в менюто; същият списък е и в admin.js
+const CATEGORY_ORDER = ["Коктейли", "Студени напитки", "Напитки", "Топли напитки", "Бира", "Алкохол", "Шотове", "Храна", "Салати"];
+// Новите категории са след познатите, а артикулите без категория — най-накрая
+function categoryRank(c) {
+  if (!c) return CATEGORY_ORDER.length + 1;
+  const i = CATEGORY_ORDER.indexOf(c);
+  return i < 0 ? CATEGORY_ORDER.length : i;
+}
 function getCategories() {
   const seen = new Set(), out = [];
   state.items.forEach(i => { const c = (i.category || "").trim(); if (!seen.has(c)) { seen.add(c); out.push(c); } });
-  // Артикулите без категория отиват най-накрая
-  return out.sort((a, b) => (a === "") - (b === ""));
+  return out.sort((a, b) => categoryRank(a) - categoryRank(b));
 }
 const findItem = id => state.items.find(i => String(i.id) === String(id));
 const maxFor = item => (item && item.quantity !== null && item.quantity !== undefined) ? Number(item.quantity) : Infinity;
@@ -239,7 +246,7 @@ async function loadPopular() {
 }
 async function fetchItems() {
   const { data, error } = await sb.from("menu_items").select("*")
-    .eq("is_available", true).or("quantity.is.null,quantity.gt.0");
+    .eq("is_available", true).or("quantity.is.null,quantity.gt.0").order("id");
   if (error) throw error;
   return data || [];
 }

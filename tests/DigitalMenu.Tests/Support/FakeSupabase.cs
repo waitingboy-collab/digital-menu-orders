@@ -163,7 +163,7 @@ public sealed class FakeSupabase
         var wantsSingle = request.Headers.GetValueOrDefault("accept", "").Contains("vnd.pgrst.object");
         var prefer = request.Headers.GetValueOrDefault("prefer", "");
 
-        if (request.Method == "GET") return (200, Result(matching, wantsSingle));
+        if (request.Method == "GET") return (200, Result(Sorted(matching, query["order"]), wantsSingle));
 
         Writes.Enqueue((request.Method, table, body?.DeepClone()));
         if (FailWritesTo == table && Rejection is not null) return (400, Rejection.DeepClone());
@@ -204,6 +204,22 @@ public sealed class FakeSupabase
                 return (200, wantsRows ? Result(matching, wantsSingle) : null);
         }
         return (405, null);
+    }
+
+    /// <summary>Подредбата на PostgREST: ?order=reservation_date.asc,id.desc. Без нея редът е този на записване.</summary>
+    private static List<JsonNode?> Sorted(List<JsonNode?> rows, string? order)
+    {
+        if (string.IsNullOrEmpty(order)) return rows;
+        var compare = Comparer<JsonNode?>.Create((a, b) =>
+            a is null || b is null ? (a is null).CompareTo(b is null)
+            : a.GetValueKind() == JsonValueKind.Number && b.GetValueKind() == JsonValueKind.Number ? Number(a).CompareTo(Number(b))
+            : string.CompareOrdinal(a.ToString(), b.ToString()));
+        foreach (var part in order.Split(',').Reverse())
+        {
+            var column = part.Split('.')[0];
+            rows = part.Contains(".desc") ? [.. rows.OrderByDescending(r => r![column], compare)] : [.. rows.OrderBy(r => r![column], compare)];
+        }
+        return rows;
     }
 
     private static JsonNode? Result(List<JsonNode?> rows, bool single) =>

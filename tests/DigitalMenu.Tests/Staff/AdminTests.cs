@@ -36,6 +36,16 @@ public class AdminTests : SiteTest
         await Expect(Page.Locator("#venue-name")).ToHaveTextAsync("Тестово бистро");
     }
 
+    [Test, Description("Артикулите са в реда на категориите от менюто, а вътре в категорията — по номер")]
+    public async Task Items_AreSortedByCategoryAndId()
+    {
+        Db.Table("menu_items").Clear();
+        foreach (var dish in TestData.ShuffledMenu()) Db.Table("menu_items").Add(dish!.DeepClone());
+        await SignInAsync("admin.html");
+        await Expect(Page.Locator("#admin-items-table tr td:nth-child(2)")).ToHaveTextAsync(TestData.SortedMenuNames());
+        await Expect(Page.Locator("#admin-items-cards p.truncate")).ToHaveTextAsync(TestData.SortedMenuNames());
+    }
+
     [Test, Description("Нов артикул се записва и се появява в списъка")]
     public async Task Item_CanBeAdded()
     {

@@ -57,6 +57,30 @@ public static class TestData
         ["cash_shifts"] = [],
     };
 
+    /// <summary>Редът на категориите, който е избрало заведението.</summary>
+    public static readonly string[] CategoryOrder =
+        ["Коктейли", "Студени напитки", "Напитки", "Топли напитки", "Бира", "Алкохол", "Шотове", "Храна", "Салати"];
+
+    /// <summary>
+    /// Артикули в разбъркан ред: по два от всяка категория („Бира 1“ е с по-малък номер от „Бира 2“), две нови категории и един без категория.
+    /// </summary>
+    public static JsonArray ShuffledMenu()
+    {
+        string[] categories = ["", "Десерти", .. CategoryOrder.Reverse(), "Супи"];
+        var dishes = categories.SelectMany((c, i) => new[]
+        {
+            Dish(100 + i, $"{NameOf(c)} 2", c, 1, ""),
+            Dish(9 + i, $"{NameOf(c)} 1", c, 1, ""),
+        });
+        return new JsonArray([.. dishes]);
+    }
+
+    /// <summary>Имената от <see cref="ShuffledMenu"/> в реда, в който трябва да се виждат.</summary>
+    public static string[] SortedMenuNames() =>
+        [.. CategoryOrder.Append("Десерти").Append("Супи").Append("").SelectMany(c => new[] { $"{NameOf(c)} 1", $"{NameOf(c)} 2" })];
+
+    private static string NameOf(string category) => category.Length > 0 ? category : "Без категория";
+
     private static JsonObject Setting(string key, string value) => new() { ["key"] = key, ["value"] = value };
 
     private static JsonObject PerLanguage(Func<string, JsonNode> value)
