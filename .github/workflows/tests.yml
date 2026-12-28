@@ -24,6 +24,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # за сравнение с main при pull request
+
+      # Миграциите никога не се пускат оттук — само напомняне
+      - name: Напомняне за SQL миграции
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: .
+        run: |
+          files=$(git -c core.quotepath=false diff --name-only HEAD^1 HEAD -- supabase/migrations)
+          if [ -z "$files" ]; then exit 0; fi
+          echo "::warning title=SQL миграции::Този pull request променя supabase/migrations. Пусни SQL-а на ръка в Supabase → SQL Editor."
+          {
+            echo "### ⚠️ SQL миграции за ръчно пускане"
+            echo "Нищо не ги пуска автоматично. Отвори Supabase → SQL Editor и пусни:"
+            echo
+            echo "$files" | sed 's/.*/- `&`/'
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -36,11 +54,35 @@ jobs:
         run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Пускане на тестовете
+        id: tests
         run: >
           dotnet test --configuration Release --no-build
           --results-directory TestResults
           --logger "console;verbosity=normal"
           --logger "html;LogFileName=doklad.html"
+          --logger "trx;LogFileName=doklad.trx"
+
+      - name: Обобщение
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: |
+          $summary = if (Test-Path TestResults/doklad.trx) {
+            $run = ([xml](Get-Content TestResults/doklad.trx -Raw)).TestRun
+            $c = $run.ResultSummary.Counters
+            if ($env:OUTCOME -eq 'success') { '### ✅ Тестовете минаха' } else { '### ❌ Тестовете не минаха' }
+            ''
+            '| Общо | Минали | Провалени |'
+            '| ---: | ---: | ---: |'
+            "| $($c.total) | $($c.passed) | $($c.failed) |"
+            ''
+            $run.Results.UnitTestResult | Where-Object outcome -eq 'Failed' | ForEach-Object { "- ❌ $($_.testName)" }
+          } else {
+            '### ❌ Тестовете не са пуснати'
+            'Няма резултати. Виж коя от предишните стъпки се е провалила.'
+          }
+          $summary | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Доклад
         if: ${{ !cancelled() }}
