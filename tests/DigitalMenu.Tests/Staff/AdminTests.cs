@@ -184,6 +184,30 @@ public class AdminTests : SiteTest
         await Expect(Page.Locator("#reservations-count")).ToHaveTextAsync("0 чакащи");
     }
 
+    [Test, Description("Отказана резервация изчезва от списъка")]
+    public async Task Reservation_CanBeRejected()
+    {
+        await OpenAdminAsync("reservations");
+        Page.Dialog += async (_, d) => await d.AcceptAsync();
+        await Page.Locator("#reservations-table").GetByRole(AriaRole.Button, new() { Name = "Откажи" }).ClickAsync();
+        await Expect(Page.Locator("#reservations-table tr")).ToHaveCountAsync(0);
+        Assert.That((string?)Db.WritesTo("reservations", "PATCH").Single()!["status"], Is.EqualTo("cancelled"));
+    }
+
+    /// <summary>Изтекъл вход или липсващо право: базата не връща грешка, но не променя нищо.</summary>
+    [TestCase("Потвърди", TestName = "Reservation_ConfirmIgnoredByDatabase_ShowsError")]
+    [TestCase("Откажи", TestName = "Reservation_RejectIgnoredByDatabase_ShowsError")]
+    public async Task Reservation_ActionIgnoredByDatabase(string button)
+    {
+        await OpenAdminAsync("reservations");
+        Db.IgnoreWritesTo = "reservations";
+        Page.Dialog += async (_, d) => await d.AcceptAsync();
+        await Page.Locator("#reservations-table").GetByRole(AriaRole.Button, new() { Name = button }).ClickAsync();
+        await Expect(Toast).ToContainTextAsync("нищо не беше променено");
+        await Expect(Page.Locator("#reservations-table tr")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#reservations-count")).ToHaveTextAsync("1 чакащи");
+    }
+
     [Test, Description("Сигурност: HTML код в резервация се показва като текст и не се изпълнява")]
     public async Task Reservation_WithHtml_IsShownAsText()
     {

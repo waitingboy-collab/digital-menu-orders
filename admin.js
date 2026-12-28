@@ -121,7 +121,7 @@ async function fetchAndRender() {
     }
 }
 
-// Изпълнява запис в menu_items и връща текст на грешката или null при успех.
+// Изпълнява запис (артикул, резервация) и връща текст на грешката или null при успех.
 // При изтекъл вход или липсващо право базата не връща грешка, а променя 0 реда,
 // затова записът е успешен само ако тя върне променения ред.
 async function itemWriteError(query) {
@@ -1120,15 +1120,15 @@ async function fetchAndRenderReservations() {
 }
 
 window.confirmReservation = async (id) => {
-    const { error } = await supabaseClient.from("reservations").update({ status: "confirmed" }).eq("id", id);
-    if (error) { alert(t("error", { e: error.message }), true); return; }
+    const problem = await itemWriteError(supabaseClient.from("reservations").update({ status: "confirmed" }).eq("id", id));
+    if (problem) { alert(t("error", { e: problem }), true); return; }
     fetchAndRenderReservations();
 };
 
 window.cancelReservation = async (id) => {
     if (!confirm(t("confirmRes"))) return;
-    const { error } = await supabaseClient.from("reservations").update({ status: "cancelled" }).eq("id", id);
-    if (error) { alert(t("error", { e: error.message }), true); return; }
+    const problem = await itemWriteError(supabaseClient.from("reservations").update({ status: "cancelled" }).eq("id", id));
+    if (problem) { alert(t("error", { e: problem }), true); return; }
     fetchAndRenderReservations();
 };
 

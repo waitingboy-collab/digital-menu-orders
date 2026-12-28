@@ -91,14 +91,18 @@ function refreshTimeLabels() {
     });
 }
 
+// При изтекъл вход или липсващо право базата не връща грешка, а променя 0 реда,
+// затова поръчката е готова само ако базата върне променения ред (както itemWriteError в admin.js).
 async function completeOrder(orderId) {
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
         .from("orders")
         .update({ status: "done" })
-        .eq("id", orderId);
+        .eq("id", orderId)
+        .select("id");
 
-    if (error) {
-        alert(t("errReady", { e: error.message }), true);
+    const problem = error ? error.message : (data && data.length ? null : t("errNothingSaved"));
+    if (problem) {
+        alert(t("errReady", { e: problem }), true);
         return;
     }
     // Realtime подписката ще обнови списъка автоматично; премахваме и локално за мигновен ефект

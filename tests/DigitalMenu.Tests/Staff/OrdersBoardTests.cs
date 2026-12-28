@@ -44,6 +44,31 @@ public class OrdersBoardTests : SiteTest
         Assert.That((string?)Db.WritesTo("orders", "PATCH").Single()!["status"], Is.EqualTo("done"));
     }
 
+    [Test, Description("Ако базата не промени нищо (изтекъл вход, няма право), „Готова“ показва грешка и поръчката остава")]
+    public async Task Order_ReadyIgnoredByDatabase_ShowsErrorAndStays()
+    {
+        await OpenBoardAsync();
+        Db.IgnoreWritesTo = "orders";
+        await Ticket("7").GetByRole(AriaRole.Button, new() { Name = "Готова" }).ClickAsync();
+        await Expect(Page.Locator(".toast")).ToContainTextAsync("нищо не беше променено");
+        await Expect(Ticket("7")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#orders-count")).ToHaveTextAsync("2 активни");
+
+        Db.IgnoreWritesTo = null;
+        await Ticket("7").GetByRole(AriaRole.Button, new() { Name = "Готова" }).ClickAsync();
+        await Expect(Ticket("7")).ToHaveCountAsync(0);
+    }
+
+    [Test, Description("При грешка от сървъра „Готова“ показва съобщение и поръчката остава")]
+    public async Task Order_ReadyFails_ShowsErrorAndStays()
+    {
+        await OpenBoardAsync();
+        Db.FailWritesTo = "orders";
+        await Ticket("7").GetByRole(AriaRole.Button, new() { Name = "Готова" }).ClickAsync();
+        await Expect(Page.Locator(".toast")).ToContainTextAsync("Сървърът не отговаря");
+        await Expect(Ticket("7")).ToHaveCountAsync(1);
+    }
+
     [Test, Description("Целият път: гостът поръчва, персоналът вижда поръчката")]
     public async Task GuestOrder_ReachesTheBoard()
     {
