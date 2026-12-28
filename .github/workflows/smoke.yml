@@ -1,0 +1,105 @@
+name: Проверка след публикуване
+
+on:
+  workflow_run: # тръгва сам, когато „Тестове“ приключи за main
+    workflows: [Тестове]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # бутон „Run workflow“ за ръчно пускане — проверява последния commit в main
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://digital-menu-orders.vercel.app
+
+jobs:
+  smoke:
+    name: Проверка на живия сайт
+    # Само след успешни тестове на main в това репо (клон „main“ от чужд fork не се брои)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: # по-нова версия отменя чакането за по-старата
+      group: smoke
+      cancel-in-progress: true
+
+    steps:
+      - name: Точно този commit, който мина тестовете
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+          persist-credentials: false
+
+      # Само четене: без вход, без поръчки, без резервации, без записи в Supabase
+      - name: Изчакване на новата версия (до 10 минути)
+        id: wait
+        run: |
+          commit=$(git rev-parse --short HEAD)
+          live=$(mktemp)
+          deadline=$((SECONDS + 600))
+          while true; do
+            different=""
+            for file in index.html admin.html orders.html app.js admin.js orders.js; do
+              curl -sf --max-time 15 -o "$live" "$SITE/$file" && cmp -s "$file" "$live" || different="$different $file"
+            done
+            if [ -z "$different" ]; then
+              echo "Живият сайт съвпада с commit $commit."
+              echo "✅ Живият сайт съвпада с commit \`$commit\`." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then break; fi
+            echo "Още не съвпадат:$different"
+            sleep 15
+          done
+          echo "::error::След 10 минути живият сайт още не е commit $commit. Различни файлове:$different"
+          echo "❌ След 10 минути живият сайт още не е commit \`$commit\`. Различни файлове:$different" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Страници и API
+        run: |
+          failed=0
+          check() { # очакван код, метод, адрес
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 -X "$2" "$SITE$3" || true)
+            if [ "$code" = "$1" ]; then
+              echo "✅ $2 $3 → $code"
+            else
+              echo "::error::$2 $3 върна $code, а трябва $1"
+              failed=1
+            fi
+            echo "- $([ "$code" = "$1" ] && echo ✅ || echo ❌) \`$2 $3\` → $code (очаква се $1)" >> "$GITHUB_STEP_SUMMARY"
+          }
+          check 200 GET /
+          check 200 GET /admin.html
+          check 200 GET /orders.html
+          check 401 POST /api/translate # без токен функцията отказва веднага и не вика нито Supabase, нито DeepL
+          check 404 GET /tests/README.md
+          exit $failed
+
+      - name: Как се връща старата версия
+        if: ${{ failure() }}
+        env:
+          WAIT: ${{ steps.wait.outcome }}
+        run: |
+          {
+            echo
+            if [ "$WAIT" = "failure" ]; then
+              echo "**Новата версия не се появи.** Сайтът вероятно още е със старата и връщане не е нужно."
+              echo "Виж във Vercel → **Deployments** дали последното публикуване е провалено или чака проверка."
+              echo "Ако сайтът все пак е счупен:"
+              echo
+            fi
+            echo "### Връщане на предишната версия (Instant Rollback)"
+            echo "1. Отвори vercel.com → проекта **digital-menu-orders**."
+            echo "2. В карето **Production Deployment** натисни **Instant Rollback**."
+            echo "3. Провери, че е избрана предишната версия, и натисни **Continue** (планът Hobby връща само една версия назад)."
+            echo "4. Провери домейна и натисни **Confirm Rollback**."
+            echo
+            echo "⚠️ След връщането Vercel **спира да публикува новите версии сам**. Когато поправката е готова, натисни **Manage** в същото каре, избери новата версия и потвърди. Това включва автоматичното публикуване отново."
+            echo
+            echo "Връщането не променя базата в Supabase."
+          } >> "$GITHUB_STEP_SUMMARY"
